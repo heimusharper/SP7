@@ -45,8 +45,40 @@ body[data-meter="yes"] #meter{border-color:#449597;background:#cbdfc7}
 body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[data-room="yes"] section,body[data-room="yes"] header,body[data-room="yes"] footer{background:linear-gradient(120deg,#614939,#372932)}
 @media(max-width:1000px){#dashboard{grid-template-columns:1fr 1fr}#dashboard section:last-child{grid-column:1/-1}#zones button{font-size:12px;padding:5px}#home .tag{letter-spacing:0}}
 @media(max-width:680px){#dashboard{display:flex;flex-direction:column}#dashboard #radio{order:-1}#panorama{aspect-ratio:2.1;background-size:100% 100%}#zones button{font-size:10px;padding:3px;margin:0 0 3px}#zones i{display:none}#home header{padding:14px}#home h1{font-size:20px}#home header .tag{display:none}}
+#prologue{max-width:1280px;margin:0 auto}
+#prologue header{padding:14px 23px}
+#prologue .folio{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(310px,1fr);align-items:center;margin:14px 0;gap:clamp(16px,2.4vw,36px);padding:clamp(18px,2.8vw,42px);border:3px ridge #897958;background:linear-gradient(110deg,#ddc49a,#f3e5c9 62%,#dec599);color:#182d2d;box-shadow:inset 0 0 24px #8b5a2a57,0 8px 24px #0005;border-radius:6px}
+#prologue figure{margin:0;background:#fffae9;padding:9px 9px 13px;box-shadow:0 6px 12px #291b0966;transform:rotate(-.7deg);position:relative}
+#prologue.archival figure{transform:rotate(1.3deg);background:#f8ecd0}
+#prologue.archival figure:before{content:'';position:absolute;left:34%;top:-10px;width:32%;height:26px;background:#d6b77fa8;transform:rotate(-3deg);box-shadow:0 1px 2px #533e2026}
+#prologue img{width:100%;height:auto;display:block}
+#prologue figcaption{font:bold 12px monospace;letter-spacing:1px;color:#625844;margin:10px 6px 0}
+#prologue h2{color:#172e30;font:900 clamp(26px,3vw,42px)/1.07 system-ui;letter-spacing:-.7px;text-shadow:none;margin:13px 0 22px}
+#prologue p{font:clamp(16px,1.38vw,21px)/1.48 system-ui;margin:0 0 14px}
+#prologue #where{color:#933e26;font:bold 14px monospace;letter-spacing:1px}
+#prologue nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#prologue nav button{min-height:44px;padding:10px 20px}
+#storyProgress{letter-spacing:3px;color:#ffd291;font:bold 16px monospace}
+#storyNext{min-width:170px}
+#prologue :focus-visible{outline:3px solid #ec8b22;outline-offset:3px}
+@media(max-width:850px){#prologue .folio{grid-template-columns:1fr;padding:16px;gap:18px}#prologue figure{max-width:580px;justify-self:center}#prologue h2{margin:6px 0 12px}#prologue header .tag{display:none}#prologue nav{position:sticky;bottom:0;padding:10px;background:#152727;gap:6px}#prologue nav button{padding:8px}#storyNext{min-width:0}#storyProgress{font-size:13px;letter-spacing:0}#prologue figcaption{font-size:10px}}
 </style>
-<main><div id="home">
+<main><div id="prologue" hidden aria-label="Пролог «Два огня»">
+<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ПРОЛОГ &nbsp; / &nbsp; ДВА ОГНЯ</span><button id="storySkip">К карте ↗</button></header>
+<div class="folio">
+<figure>
+<img id="arrival" src="__ARRIVAL__" alt="Новая смена разгружает вездеход на берегу у маяка.">
+<img id="archive" hidden src="__ARCHIVE__" alt="Старая чёрно-белая фотография полярников у маяка.">
+<img id="repair" hidden src="__REPAIR__" alt="Команда восстанавливает аппаратуру маяка в мастерской.">
+<figcaption id="caption"></figcaption>
+</figure>
+<div aria-live="polite" aria-atomic="true">
+<div id="where"></div><h2 id="storyTitle"></h2>
+<p id="narration"></p><p id="reply"></p>
+</div></div>
+<nav aria-label="Страницы пролога"><button id="storyBack">← Назад</button><span id="storyProgress"></span><button class="active" id="storyNext">Дальше →</button></nav>
+</div>
+<div id="home" hidden>
 <header><h1>✴ ПОЛЮС-7</h1><span class="tag">ДИСПЕТЧЕРСКАЯ &nbsp; / &nbsp; ПЕРВАЯ СМЕНА</span><strong id="bank"></strong></header>
 <div id="panorama" aria-label="Карта полярной станции">
 <div id="zones"><button id="zone0"></button><button id="zone1"></button><button id="zone2"></button><button id="zone3"></button></div>
@@ -60,7 +92,7 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <button id="launch" class="active"></button><small id="slotNote"></small>
 </section>
 <section><h2>МАСТЕРСКАЯ</h2>
-<button id="teacher">Все задания · преподавателю</button>
+<button id="replay">Пролог · Два огня</button><button id="teacher">Все задания · преподавателю</button>
 <div class="tools"><button id="bench">Лаборатория</button><button id="powerBench">Силовой стенд</button></div>
 <details id="store"><summary>Склад • оформление</summary><p>Заработанные баллы можно тратить на оформление. Все учебные приборы выдаются бесплатно.</p>
 <button id="skin"></button> <button id="room"></button></details>
@@ -114,5 +146,5 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <small>По вертикали — В, по горизонтали — мс. Каналы относительно земли. Нажми на кривую, чтобы поставить курсор. Смена контакта очищает запись. <span id="stepNote"></span> <span id="pulseNote">Для одиночного импульса метки ↑ и ↓ показывают первые 12 переключений OUT0.</span></small></section>
 <section id="analysisPanel"><div class="row"><h2>ЛОГИЧЕСКИЙ АНАЛИЗАТОР</h2><span id="time"></span></div><svg id="trace" viewBox="0 0 960 104"></svg></section>
 <footer><button id="check">Проверить</button><span id="msg" role="status"></span><button id="next" hidden>Дальше →</button><button id="again">Новая попытка</button></footer>
-<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.7</small></p></div></main>
+<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.7.1</small></p></div></main>
 <script>
