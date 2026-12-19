@@ -1,0 +1,118 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Полюс-7 • Полярная станция</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111b1b;color:#f2dfbd;font:16px system-ui}main{max-width:1320px;margin:auto;padding:12px}header,section,footer{background:linear-gradient(130deg,#344d49,#192f2f);padding:16px;box-shadow:inset 0 0 0 3px #162525,0 3px 6px #0007;border:2px solid #536560;border-radius:9px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1,h2{font:900 20px monospace;letter-spacing:1px;margin:0}h1{font-size:30px}article{display:grid;grid-template-columns:24fr 43fr 33fr;gap:10px;margin:10px 0}section{display:flex;flex-direction:column;gap:13px;min-width:0}button,select{cursor:pointer;background:#ecd6af;color:#231e16;border:1px solid #090f10;box-shadow:0 3px 0 #070e0d;border-radius:5px;padding:8px;font:bold 15px monospace}button:active{transform:translateY(2px)}button:hover{filter:brightness(1.13)}button:disabled{opacity:.55}strong,#run,#check,button.active{background:#ffb341;color:#251703;padding:9px;border-radius:5px}aside{background:#e8d4af;color:#2c231b;padding:15px;line-height:1.5;border-radius:3px;box-shadow:0 3px 4px #0006}hr{border:1px solid #887455}#key{color:white;background:#242c30;border:4px solid #919084}#key[aria-pressed=true]{background:#087363}#led{width:32px;height:32px;background:#741e12;border-radius:50%;border:3px solid #632e24;box-shadow:0 4px 5px #0007}#led.on{background:#ff5235;box-shadow:0 0 30px red,inset 0 0 10px #ffcb82}#led.dead{background:#38312b}output,textarea,svg{font:17px monospace;background:#0a1a14;color:#acfba9;border-radius:5px;padding:10px;display:block;width:100%}textarea{line-height:1.55;resize:vertical;min-height:180px;border:1px solid #5b7366}#meter{background:#b4bd91;color:#171c12;border:7px solid #bb621a;font:bold 23px monospace;text-align:center}small,details{color:#ced9c9;font-size:14px;line-height:1.4}summary{cursor:pointer}footer{margin-top:10px}#msg{flex:1;min-width:200px}#board{position:relative;background:linear-gradient(#d7cdb5,#f5eddb 46%,#a19276 48%,#ede4cf 53%,#e0d4bc);color:#322a20;border-radius:8px;padding:5px 0;box-shadow:inset 0 1px 5px #322a20}#board div{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;align-items:center;font:bold 14px monospace;height:28px}#board div:nth-child(4){margin-bottom:20px}#board button{justify-self:center;z-index:1;background:#272826;box-shadow:0 0 0 3px #c0b49a;width:19px;height:19px;padding:0;border:4px solid #61584b}#board button:hover,#board button.pick{border-color:#ffac14}#board button.wired{background:#e34f1d}#board button.probed{outline:3px solid #109782}#board svg{position:absolute;inset:0;background:none;height:100%;padding:0;pointer-events:none}#reg{font-size:15px;line-height:1.6}#hint{min-height:44px}#log{font:14px monospace}#trace{max-height:150px}a{color:#ffc474}#status{color:#ffcd7a}button[hidden]{display:none}
+@media(max-width:1050px){article{grid-template-columns:1fr 1fr}section:first-child{grid-column:1/-1}aside{padding:10px}#hint{min-height:0}}@media(max-width:730px){article{display:flex;flex-direction:column}main{padding:5px}}
+main{max-width:1480px}article{grid-template-columns:23fr 48fr 29fr}section{gap:9px;padding:13px}#bread{display:block;width:100%;height:auto;max-width:580px;align-self:center;touch-action:none;padding:0;cursor:crosshair;user-select:none}#hint{min-height:22px}#points{text-align:center;font:bold 17px monospace}#probe{border-left:7px solid #d53723}#black{border-left:7px solid #101519}.tools{display:flex;flex-wrap:wrap;gap:6px}button,select{padding:7px;font-size:14px}small{font-size:13px}#reg{font-size:14px}#trace{max-height:120px}footer{position:sticky;bottom:0;z-index:5}#msg{color:#ffe0a6}
+@media(max-width:1110px){article{grid-template-columns:56fr 44fr}section:first-child{grid-column:1/-1}}@media(max-width:730px){article{display:flex}footer{position:static}}
+body{background:radial-gradient(ellipse at 30% 0,#294341,#101616 78%);color:#f5e1c4}
+header,section,footer{border:3px ridge #776e5c;background:radial-gradient(circle at 9px 9px,#191711 1px,#bb995f 2px,#573923 4px,transparent 6px),radial-gradient(circle at calc(100% - 9px) 9px,#171b15 1px,#c3af8b 2px,#452d17 4px,transparent 6px),linear-gradient(116deg,#33524e,#142e2d);box-shadow:inset 0 0 12px #070d0c,0 3px 4px #0008;padding:16px}
+h1,h2{font-family:'Arial Narrow',system-ui,sans-serif;font-weight:900;text-shadow:0 2px #121e1c;letter-spacing:1.5px}h2{font-size:17px}
+button,select{background:linear-gradient(#fff0cc,#c9ad83);border:1px solid #6c5536;box-shadow:inset 0 1px white,0 3px 1px #0e1716}
+button.active,#run,#check{background:linear-gradient(#ffd174,#ee9318);padding:7px}
+strong{font:bold 20px monospace;background:#251803;box-shadow:inset 0 0 12px #000,0 0 0 3px #8f6c43;color:#ffc350;text-shadow:0 0 9px #fc9200}
+aside{background:linear-gradient(105deg,#d9bc8e,#faeace 48%,#ddc294);transform:rotate(-.6deg);box-shadow:inset 0 0 18px #956a4444,3px 4px 5px #0007;border-radius:4px;padding-top:21px;position:relative}
+aside:before{content:"";position:absolute;top:-7px;left:36%;width:28%;height:13px;border:2px solid #564431;background:linear-gradient(#4e3924,#b7956a,#51432f);border-radius:4px}
+#meter{border:10px ridge #d87b23;box-shadow:inset 0 0 8px #2b3722,0 2px 3px #000;color:#142017;background:#bfc5a3;font-size:28px}
+textarea,#reg,#trace,#result{background:radial-gradient(ellipse at center,#12291f,#06130f);box-shadow:inset 0 0 11px #020906;border:2px inset #756f57;color:#a6fba6;text-shadow:0 0 4px #5eff7244}
+#rack{border-top:1px solid #6a7968;padding-top:12px}#rack>*{margin-bottom:8px}#rack select{width:100%}#trace.expanded{max-height:250px}#result{font-size:15px}
+#bread{box-shadow:0 4px 7px #0009,0 0 0 4px #87765e;border-radius:12px;margin:5px 0}
+#mission{font-size:16px}#hint{font:14px monospace;color:#ffe0a6}
+@media(min-width:1111px){article{grid-template-columns:24fr 46fr 30fr}}
+#station{background:none;padding:0;margin:6px 0 0;width:100%;max-height:88px;border-radius:0}
+#trace{background-color:#0a1c17;background-image:linear-gradient(#54cc8530 1px,transparent 1px),linear-gradient(90deg,#54cc8514 1px,transparent 1px);background-size:18px 18px}
+#bread{background-color:#e1d9c6}#ports{display:block}#help{color:#f7d798}
+[hidden]{display:none!important}#instruments{margin-bottom:10px}#scope{cursor:crosshair;padding:0;display:block;background:#071f18;touch-action:manipulation;font:14px monospace}#analog{border-top:1px solid #678479;padding-top:12px}#analog>*{margin-bottom:10px}#pot{accent-color:#e9992c;width:100%}#readout{font:16px monospace;color:#ffe2ae}#adc{font-size:15px}#capval{max-width:95px}.amber{color:#ffc157}.mint{color:#76efa9}
+#power{border-top:1px solid #6b8176;padding-top:10px}#power>*{display:block;margin-bottom:8px}#power .tools{display:flex}#speed{width:100%;accent-color:#69d2a4}#powerInfo{color:#ffcf80}#pwm{font-size:14px}
+#power #unit{display:grid;grid-template-columns:85px 1fr;gap:8px;align-items:center}#motorArt{padding:0;background:#152222;border:3px ridge #8b7962}#pwm{padding:7px}#coil{display:block;margin-top:6px;color:#ffd69c}
+#home{max-width:1340px;margin:auto}#home header{padding:18px 24px}#home h1{letter-spacing:4px}#panorama{position:relative;margin:10px 0;aspect-ratio:3.26;background:#233f45 url("data:image/png;base64,__STATION_PNG__") center 52%/cover;border:4px ridge #897d63;border-radius:8px;isolation:isolate;box-shadow:0 6px 12px #0006;overflow:hidden}
+#zones{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);align-items:end;background:linear-gradient(transparent 65%,#041f28cc)}
+#zones button{position:relative;justify-self:center;line-height:1.55;padding:7px 14px;background:#132d2ded;color:#eae0cb;border:1px solid #aeb8a1;box-shadow:0 3px 4px #001c;background-clip:padding-box;margin-bottom:16px}
+#zones button.selected{border-color:#ffb339;color:#ffcb77}#zones button:disabled{opacity:.83;background:#1a303ced}#zones button.lit{color:#a7ffd6}
+#zones i{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:8px;background:#738180}#zones .lit i{background:#96ffc0;box-shadow:0 0 9px #67ffb1}#zones .selected i{background:#ffc459;box-shadow:0 0 12px #ffae46}
+#zones .lit:after{content:"";position:absolute;bottom:calc(140% + 3vw);left:48%;width:7px;height:7px;border-radius:100%;background:#ffe0a2;box-shadow:0 0 12px 6px #ffb526b0,0 0 42px 25px #ffb52655}
+#dashboard{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px}
+#dashboard section{padding:21px;gap:12px;min-width:0}#jobs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#jobs button{text-align:left;white-space:normal;font:600 14px system-ui;min-height:45px;padding:8px 10px}
+#jobs button:disabled{opacity:.75;background:#1f3638;color:#a6bab6;box-shadow:none;border:1px solid #52645d}
+#jobs button small{color:inherit;display:block;font:12px monospace}
+#dashboard #radio{background:linear-gradient(114deg,#dcc398,#f5e4c4 58%,#d1b386);color:#182a2b;box-shadow:inset 0 0 12px #73543066;border-color:#967c54}
+#radio h2{color:#152729;text-shadow:none;font-size:23px}
+#radio small{color:#4b4033}#dispatch{margin:0;line-height:1.45}#gear{border-top:1px solid #a78d65;padding-top:10px;font-size:14px}
+#launch{margin-top:auto;padding:12px;font-size:17px}#dashboard summary{font-weight:bold;font-size:16px;color:#f5dcaf;padding:5px 0}#dashboard details button{margin:5px 0}
+#badges{line-height:1.8}.tag{letter-spacing:1.5px;font:bold 13px monospace}#saveNote{font-size:13px}#campaignName{font:bold 17px monospace}
+#lab .brief{display:block;color:#ffdb99;font:15px system-ui}
+body[data-meter="yes"] #meter{border-color:#449597;background:#cbdfc7}
+body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[data-room="yes"] section,body[data-room="yes"] header,body[data-room="yes"] footer{background:linear-gradient(120deg,#614939,#372932)}
+@media(max-width:1000px){#dashboard{grid-template-columns:1fr 1fr}#dashboard section:last-child{grid-column:1/-1}#zones button{font-size:12px;padding:5px}#home .tag{letter-spacing:0}}
+@media(max-width:680px){#dashboard{display:flex;flex-direction:column}#dashboard #radio{order:-1}#panorama{aspect-ratio:2.1;background-size:100% 100%}#zones button{font-size:10px;padding:3px;margin:0 0 3px}#zones i{display:none}#home header{padding:14px}#home h1{font-size:20px}#home header .tag{display:none}}
+</style>
+<main><div id="home">
+<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ДИСПЕТЧЕРСКАЯ &nbsp; / &nbsp; ПЕРВАЯ СМЕНА</span><strong id="bank"></strong></header>
+<div id="panorama" aria-label="Карта полярной станции">
+<div id="zones"><button id="zone0"></button><button id="zone1"></button><button id="zone2"></button><button id="zone3"></button></div>
+</div>
+<div id="dashboard">
+<section><div class="row"><h2>ЗАЯВКИ</h2><span id="count"></span></div>
+<div id="jobs"><button id="job1"></button><button id="job2"></button><button id="job3"></button><button id="job4"></button><button id="job5"></button><button id="job6"></button><button id="job7"></button><button id="job8"></button></div>
+<div class="row"><label for="tier">Сложность</label><select id="tier"><option value="150">Стажёр · 150</option><option value="100" selected>Инженер · 100</option><option value="60">Полярник · 60</option></select></div>
+</section>
+<section id="radio"><span id="sender" class="tag"></span><h2 id="jobTitle"></h2><p id="dispatch"></p><div id="gear"></div>
+<button id="launch" class="active"></button><small id="slotNote"></small>
+</section>
+<section><h2>МАСТЕРСКАЯ</h2>
+<button id="teacher">Все задания · преподавателю</button>
+<div class="tools"><button id="bench">Лаборатория</button><button id="powerBench">Силовой стенд</button></div>
+<details id="store"><summary>Склад • оформление</summary><p>Заработанные баллы можно тратить на оформление. Все учебные приборы выдаются бесплатно.</p>
+<button id="skin"></button> <button id="room"></button></details>
+<details id="medals"><summary id="medalTitle">Знаки отличия</summary><div id="badges"></div></details>
+<div class="tools"><button id="backup">Скачать прогресс</button><button id="restore">Загрузить</button><input id="upload" type="file" accept=".json,application/json" hidden></div>
+<small id="homeNote" role="status"></small>
+</section>
+</div>
+</div>
+<div id="lab" hidden><header><button id="map">← Карта</button><span id="campaignName"></span><select id="mission" aria-label="Задание"><option value="1">01 / Маяк погас</option><option value="2">02 / Запасной маяк</option><option value="3">03 / Сигнал у ворот</option><option value="4">04 / Блокировка шлюза</option><option value="5">05 / Память тревоги</option><option value="6">06 / Сумеречный свет</option><option value="7">07 / Помеха на линии</option><option value="8">08 / Вентиляция станции</option><option value="9">Силовой стенд</option><option value="0">Свободная лаборатория</option></select><select id="level" aria-label="Сложность"><option value="150">Стажёр</option><option value="100" selected>Инженер</option><option value="60">Полярник</option></select><strong id="score"></strong></header>
+<p id="brief" class="brief"></p><article><section><aside><b>ДИСПЕТЧЕР ЛАДА</b><svg id="station" viewBox="0 0 260 82" aria-hidden="true">
+<g fill="none" stroke="#514331" stroke-width="1.5" stroke-linejoin="round">
+<path d="M1 53L40 19 63 42 100 8 138 43 159 29 180 47 222 26 259 54M19 38L40 19 36 31 44 29 53 38M72 34L100 8 96 24 106 18 115 30 103 26 95 33 93 24 80 37M0 56Q64 41 130 58T260 54M3 73Q62 57 113 68T255 65"/>
+<path fill="#efd5a8" d="M51 62V46L64 36H128L143 46V62Z"/><path fill="#514331" d="M49 46L62 35H129L145 46Z"/>
+<path d="M64 46V62M77 62V49H90V62M99 49H137V56H99ZM109 49V56M118 49V56M128 49V56M55 62V69M138 62V69M168 63L178 10 188 63M178 3V25M167 29H189M172 44L185 53 170 58M173 38L182 29 174 20M161 63H194M195 64V41M190 46H201M209 60V49M195 46Q201 53 209 51"/>
+<circle cx="178" cy="8" r="3" fill="#942814"/><path stroke="#942814" d="M170 4Q167 9 170 13M186 4Q189 8 186 13"/>
+<path d="M9 65H32M17 69H43M153 74H183M205 72H245M8 77H73M99 79H145"/>
+</g></svg><hr><span id="task"></span></aside>
+<h2>МУЛЬТИМЕТР</h2><output id="meter"></output><div id="points"></div><div class="row"><button id="probe">＋ Щуп</button><button id="black">− Щуп</button><button id="swap">⇄</button></div><small>Выбери щуп и коснись гнезда. Прочерк означает отсутствие опорного напряжения.</small>
+<button id="record">Записать замер</button><div id="log"></div>
+<small>Шина V • 3,3 В, шина Z • земля. В столбце соединены A–E и отдельно F–J. OUT0 выведен на A2, IN0 на J2. Гнёзда одного узла подсвечиваются при наведении.</small><details><summary>Мирон · подсказка техника</summary><p id="help"></p></details>
+</section>
+<section><div class="row"><h2>МОНТАЖ</h2><span id="led"></span><span id="amps"></span></div>
+<div class="tools"><button id="labMode" hidden></button><button id="fly" hidden>Защитный диод</button><button id="wire">Провод</button><button id="resistor">Резистор</button><button id="diode">LED</button><button id="button">Кнопка</button><button id="capacitor" hidden>Конденсатор</button><select id="capval" aria-label="Ёмкость" hidden><option value="0.1">0,1 мкФ</option><option value="1" selected>1 мкФ</option><option value="10">10 мкФ</option></select><button id="remove">Снять</button><button id="undo">↶ Отмена</button></div>
+<svg id="bread" viewBox="0 0 484 366" aria-label="Макетная плата"></svg>
+<small id="hint"></small>
+<div class="row"><button id="key"></button><label>R <select id="res"><option value="330">330 Ом</option><option value="1000">1 кОм</option><option value="47">47 Ом</option><option value="10000">10 кОм</option></select></label><button id="apply">Изменить R1</button><button id="fix">Заменить LED</button></div>
+<small id="generic">Выбор R задаёт номинал новой детали. «Изменить R1» меняет первый резистор. Потяни за ножку для переноса. При токе LED свыше 15 мА за 20 мс он сгорает (−10). Замыкание шин −5.</small>
+</section>
+<section><div class="row"><h2>RV32I</h2><button id="build">Собрать</button></div>
+<textarea id="src" maxlength="40000" spellcheck="false" wrap="off" aria-label="Ассемблер"></textarea><output id="reg"></output><div class="row"><button id="run">▶ Пуск</button><button id="step">Шаг</button><button id="reset">Сброс CPU</button></div>
+<details><summary>Справка по командам</summary><p>LUI загружает старшие 20 бит. ADDI прибавляет число, x0 всегда равен нулю. ANDI оставляет выбранные биты. Маска 1 сохраняет младший бит. LW читает вход по адресу 0x40000000. SW пишет на выход по адресу 0x40000004. JAL x0, loop возвращает к метке loop. SLTIU записывает 1, если беззнаковое значение меньше заданного числа, иначе 0. XORI с 1 инвертирует младший бит. LW с адресом 8(x5) при x5 = 0x40000000 читает ADC0. BLTU переходит к метке, если первый регистр меньше второго без учёта знака. SW по адресу 16(x5) задаёт ШИМ 0…1023 на OUT0. Один шаг занимает 1 мкс.</p></details>
+<div id="analog" hidden><h2>ПАНЕЛЬ СИГНАЛОВ</h2>
+<label for="pot">Потенциометр • J3 • <b id="percent"></b></label><input id="pot" type="range" min="0" max="100" step="0.1" value="50">
+<output id="adc"></output><small id="portNotes">J11 • вход АЦП, 0…1023. J6 • генератор. Выбери длительность импульса для новой записи с нулевым зарядом.</small>
+<div id="pulses"><div class="tools"><button id="shortPulse">2 мс</button><button id="longPulse">100 мс</button><button id="clearC">Разрядить</button></div>
+<small>Один конденсатор. Смена монтажа разряжает его. Один шаг равен 1 мкс.</small></div></div>
+<div id="power" hidden><h2>Q1 / СИЛОВОЙ СТЕНД</h2>
+<div class="tools"><select id="driver" aria-label="Тип ключа"><option value="MOS">N-MOSFET</option><option value="NPN">NPN</option></select><select id="load" aria-label="Нагрузка"><option value="M">Двигатель</option><option value="K">Реле</option></select></div>
+<div id="unit"><svg id="motorArt" viewBox="0 0 110 110" aria-label="Состояние нагрузки"></svg><div><output id="pwm"></output><small id="coil"></small></div></div><progress id="speed" max="1" value="0"></progress><b id="motor"></b><small id="powerInfo"></small><small id="pinout"></small>
+<small>Потенциометр J3 задаёт температуру на J11. Защита при ошибке отключает ключ. Исправь цепь, затем запусти программу. В миссии авария стоит 10 баллов.</small></div>
+<div id="rack" hidden><h2>U1 / ЛОГИКА</h2>
+<select id="kind" aria-label="Логический модуль"><option value="">Без модуля</option><option value="AND">И • AND</option><option value="OR">ИЛИ • OR</option><option value="NOT">НЕ • NOT</option><option value="XOR">Исключающее ИЛИ • XOR</option><option value="D">D-триггер</option></select>
+<div class="tools"><button id="swA"></button><button id="swB"></button><button id="swR"></button></div><output id="result"></output><small id="ports"></small></div>
+</section></article>
+<section id="instruments" hidden><div class="row"><h2>ОСЦИЛЛОГРАФ</h2>
+<label class="amber">CH1 <select id="ch1"></select></label>
+<label class="mint">CH2 <select id="ch2"></select></label>
+<label>Окно <select id="span"><option id="fine" value="0.1">100 мкс</option><option value="5">5 мс</option><option value="20">20 мс</option><option value="50">50 мс</option><option value="200">200 мс</option></select></label></div>
+<svg viewBox="0 0 960 188" id="scope" aria-label="Напряжение в вольтах по времени в миллисекундах"></svg><div id="readout"></div>
+<small>По вертикали — В, по горизонтали — мс. Каналы относительно земли. Нажми на кривую, чтобы поставить курсор. Смена контакта очищает запись. <span id="stepNote"></span> <span id="pulseNote">Для одиночного импульса метки ↑ и ↓ показывают первые 12 переключений OUT0.</span></small></section>
+<section id="analysisPanel"><div class="row"><h2>ЛОГИЧЕСКИЙ АНАЛИЗАТОР</h2><span id="time"></span></div><svg id="trace" viewBox="0 0 960 104"></svg></section>
+<footer><button id="check">Проверить</button><span id="msg" role="status"></span><button id="next" hidden>Дальше →</button><button id="again">Новая попытка</button></footer>
+<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.7</small></p></div></main>
+<script>
