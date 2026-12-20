@@ -24,7 +24,7 @@ textarea,#reg,#trace,#result{background:radial-gradient(ellipse at center,#12291
 [hidden]{display:none!important}#instruments{margin-bottom:10px}#scope{cursor:crosshair;padding:0;display:block;background:#071f18;touch-action:manipulation;font:14px monospace}#analog{border-top:1px solid #678479;padding-top:12px}#analog>*{margin-bottom:10px}#pot{accent-color:#e9992c;width:100%}#readout{font:16px monospace;color:#ffe2ae}#adc{font-size:15px}#capval{max-width:95px}.amber{color:#ffc157}.mint{color:#76efa9}
 #power{border-top:1px solid #6b8176;padding-top:10px}#power>*{display:block;margin-bottom:8px}#power .tools{display:flex}#speed{width:100%;accent-color:#69d2a4}#powerInfo{color:#ffcf80}#pwm{font-size:14px}
 #power #unit{display:grid;grid-template-columns:85px 1fr;gap:8px;align-items:center}#motorArt{padding:0;background:#152222;border:3px ridge #8b7962}#pwm{padding:7px}#coil{display:block;margin-top:6px;color:#ffd69c}
-#home{max-width:1340px;margin:auto}#home header{padding:18px 24px}#home h1{letter-spacing:4px}#panorama{position:relative;margin:10px 0;aspect-ratio:3.26;background:#233f45 url("data:image/png;base64,__STATION_PNG__") center 52%/cover;border:4px ridge #897d63;border-radius:8px;isolation:isolate;box-shadow:0 6px 12px #0006;overflow:hidden}
+#home{max-width:1340px;margin:auto}#home header{padding:18px 24px}#home h1{letter-spacing:4px}#panorama,#panoramaLogin{position:relative;margin:10px 0;aspect-ratio:3.26;background:#233f45 url("data:image/png;base64,__STATION_PNG__") center 52%/cover;border:4px ridge #897d63;border-radius:8px;isolation:isolate;box-shadow:0 6px 12px #0006;overflow:hidden}
 #zones{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);align-items:end;background:linear-gradient(transparent 65%,#041f28cc)}
 #zones button{position:relative;justify-self:center;line-height:1.55;padding:7px 14px;background:#132d2ded;color:#eae0cb;border:1px solid #aeb8a1;box-shadow:0 3px 4px #001c;background-clip:padding-box;margin-bottom:16px}
 #zones button.selected{border-color:#ffb339;color:#ffcb77}#zones button:disabled{opacity:.83;background:#1a303ced}#zones button.lit{color:#a7ffd6}
@@ -62,8 +62,39 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 #storyNext{min-width:170px}
 #prologue :focus-visible{outline:3px solid #ec8b22;outline-offset:3px}
 @media(max-width:850px){#prologue .folio{grid-template-columns:1fr;padding:16px;gap:18px}#prologue figure{max-width:580px;justify-self:center}#prologue h2{margin:6px 0 12px}#prologue header .tag{display:none}#prologue nav{position:sticky;bottom:0;padding:10px;background:#152727;gap:6px}#prologue nav button{padding:8px}#storyNext{min-width:0}#storyProgress{font-size:13px;letter-spacing:0}#prologue figcaption{font-size:10px}}
+#roster{max-width:980px;margin:5vh auto}
+#roster #panoramaLogin{min-height:180px;aspect-ratio:3.7;background-position:center;background-size:cover;border:3px ridge #897958;margin:12px 0}
+#roster section{padding:clamp(18px,3vw,36px);gap:16px}
+#roster h2{color:#ffd291;font-size:23px}
+#rosterList,#join{display:flex;flex-wrap:wrap;gap:10px}
+#rosterList:empty{display:none}
+#rosterList button,#switchUser{overflow-wrap:anywhere;max-width:100%}
+#join input{flex:1;min-width:170px;color:#192f2f;background:#f3e5c9;border:2px solid #aa956a;border-radius:4px;padding:10px;font-size:16px}
+#rosterHint{color:#ffd291}
+#spice{border:1px solid #72887b;border-radius:6px;padding:10px;background:#102625}
+#spice summary{color:#ffd291;cursor:pointer;font:bold 15px monospace}
+#spice small,#spiceResult{display:block;white-space:pre-line;line-height:1.45;margin:8px 0}
+#spiceResult{color:#a7edd4;font:14px/1.5 monospace}
+#spicePlot{width:100%;background:#081b18}
+#feedbackPanel{margin:12px 0;border-color:#96784f}
+#basisStatus{color:#8ce5c5;font:14px monospace}
+#cycleStats{color:#ffdc99;font:15px monospace}
+#pairPanel{margin:10px 0;border-color:#938163;gap:10px}
+#pairConnect:not([hidden]){display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+#pairPanel input{background:#f8eaca;color:#193936;padding:7px;border-radius:4px;width:155px;font:15px monospace}
+#pairPanel #lanCode{width:110px}
+#lineState,#lineBits,#lineProgress{font:bold 15px monospace;color:#9be9cc}
+#lineProgress{color:#ffd291}
 </style>
-<main><div id="prologue" hidden aria-label="Пролог «Два огня»">
+<main><div id="roster" hidden>
+<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ЖУРНАЛ СМЕНЫ &nbsp; / &nbsp; 0.9.2</span></header>
+<div id="panoramaLogin" aria-hidden="true"></div>
+<section><h2 id="rosterTitle">Кто заступает на смену?</h2>
+<div id="rosterList"></div>
+<form id="join"><input id="callsign" aria-label="Новый позывной" placeholder="Новый позывной, например Иней-12" autocomplete="off" required maxlength="40"><button class="active">Создать профиль →</button></form>
+<small id="rosterHint" role="status">Сохранения лежат в папке saves рядом с игрой. Профили открыты всем на этом компьютере. Используйте позывной вместо фамилии.</small>
+</section></div>
+<div id="prologue" hidden aria-label="Пролог «Два огня»">
 <header><h1>✴ ПОЛЮС-7</h1><span class="tag">ПРОЛОГ &nbsp; / &nbsp; ДВА ОГНЯ</span><button id="storySkip">К карте ↗</button></header>
 <div class="folio">
 <figure>
@@ -79,7 +110,7 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <nav aria-label="Страницы пролога"><button id="storyBack">← Назад</button><span id="storyProgress"></span><button class="active" id="storyNext">Дальше →</button></nav>
 </div>
 <div id="home" hidden>
-<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ДИСПЕТЧЕРСКАЯ &nbsp; / &nbsp; ПЕРВАЯ СМЕНА</span><strong id="bank"></strong></header>
+<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ДИСПЕТЧЕРСКАЯ &nbsp; / &nbsp; ПЕРВАЯ СМЕНА</span><button id="switchUser" hidden></button><strong id="bank"></strong></header>
 <div id="panorama" aria-label="Карта полярной станции">
 <div id="zones"><button id="zone0"></button><button id="zone1"></button><button id="zone2"></button><button id="zone3"></button></div>
 </div>
@@ -93,17 +124,28 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 </section>
 <section><h2>МАСТЕРСКАЯ</h2>
 <button id="replay">Пролог · Два огня</button><button id="teacher">Все задания · преподавателю</button>
-<div class="tools"><button id="bench">Лаборатория</button><button id="powerBench">Силовой стенд</button></div>
+<div class="tools"><button id="bench">Свободный режим</button><button id="powerBench">Силовой стенд</button></div>
+<button id="pairLab">Два поста · Задание по сети</button>
+<button id="feedbackLab">Опыт · Автогенератор RV32I</button>
 <details id="store"><summary>Склад • оформление</summary><p>Заработанные баллы можно тратить на оформление. Все учебные приборы выдаются бесплатно.</p>
 <button id="skin"></button> <button id="room"></button></details>
 <details id="medals"><summary id="medalTitle">Знаки отличия</summary><div id="badges"></div></details>
-<div class="tools"><button id="backup">Скачать прогресс</button><button id="restore">Загрузить</button><input id="upload" type="file" accept=".json,application/json" hidden></div>
+<div class="tools"><button id="backup">Скачать прогресс</button><button id="restore">Загрузить</button><input id="upload" type="file" accept=".json,.bak,application/json" hidden></div>
 <small id="homeNote" role="status"></small>
 </section>
 </div>
 </div>
 <div id="lab" hidden><header><button id="map">← Карта</button><span id="campaignName"></span><select id="mission" aria-label="Задание"><option value="1">01 / Маяк погас</option><option value="2">02 / Запасной маяк</option><option value="3">03 / Сигнал у ворот</option><option value="4">04 / Блокировка шлюза</option><option value="5">05 / Память тревоги</option><option value="6">06 / Сумеречный свет</option><option value="7">07 / Помеха на линии</option><option value="8">08 / Вентиляция станции</option><option value="9">Силовой стенд</option><option value="0">Свободная лаборатория</option></select><select id="level" aria-label="Сложность"><option value="150">Стажёр</option><option value="100" selected>Инженер</option><option value="60">Полярник</option></select><strong id="score"></strong></header>
-<p id="brief" class="brief"></p><article><section><aside><b>ДИСПЕТЧЕР ЛАДА</b><svg id="station" viewBox="0 0 260 82" aria-hidden="true">
+<p id="brief" class="brief"></p><section id="pairPanel" hidden>
+<div class="row"><h2>ДВА ПОСТА · ЛИНИЯ СВЯЗИ</h2><strong id="lineState" role="status"></strong><button id="leaveLine" hidden>Отключиться</button></div>
+<div id="pairConnect">
+<div class="tools"><label>Мой IP <select id="lanLocal"></select></label><button id="hostLine">Создать пару</button></div>
+<div class="tools"><input id="lanIP" placeholder="IP первого поста" aria-label="IPv4 первого поста" maxlength="15"><input id="lanCode" placeholder="Код пары" aria-label="Восемь цифр" inputmode="numeric" maxlength="8"><button id="joinLine">Подключиться</button></div>
+</div>
+<small id="pairGuide">В одной локальной сети первый пост создаёт пару, второй вводит его IP и код. TCP 47371, без шифрования. Используйте доверенную сеть класса.</small>
+<div class="row"><span id="lineBits"></span><span id="lineProgress"></span><button id="testLine" class="active">Проверить мой пост</button></div>
+</section>
+<article><section><aside><b>ДИСПЕТЧЕР ЛАДА</b><svg id="station" viewBox="0 0 260 82" aria-hidden="true">
 <g fill="none" stroke="#514331" stroke-width="1.5" stroke-linejoin="round">
 <path d="M1 53L40 19 63 42 100 8 138 43 159 29 180 47 222 26 259 54M19 38L40 19 36 31 44 29 53 38M72 34L100 8 96 24 106 18 115 30 103 26 95 33 93 24 80 37M0 56Q64 41 130 58T260 54M3 73Q62 57 113 68T255 65"/>
 <path fill="#efd5a8" d="M51 62V46L64 36H128L143 46V62Z"/><path fill="#514331" d="M49 46L62 35H129L145 46Z"/>
@@ -113,13 +155,19 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 </g></svg><hr><span id="task"></span></aside>
 <h2>МУЛЬТИМЕТР</h2><output id="meter"></output><div id="points"></div><div class="row"><button id="probe">＋ Щуп</button><button id="black">− Щуп</button><button id="swap">⇄</button></div><small>Выбери щуп и коснись гнезда. Прочерк означает отсутствие опорного напряжения.</small>
 <button id="record">Записать замер</button><div id="log"></div>
+<details id="spice"><summary>SPICE · Проверка схемы</summary>
+<button id="spiceRC" hidden>Опыт · Собрать RC-фильтр</button><small id="spiceNote"></small>
+<div class="tools"><select id="spiceMode" aria-label="Режим SPICE"><option value="0">Рабочая точка</option><option value="2">J6 · 2 мс</option><option value="100">J6 · 100 мс</option></select>
+<button id="spiceGo" class="active">Рассчитать</button><button id="spiceExport">Скачать .cir</button></div>
+<output id="spiceResult" role="status"></output><svg hidden id="spicePlot" viewBox="0 0 300 128" aria-label="Напряжение между щупами за 200 мс"></svg>
+<small>Снимок схемы при текущем OUT0. Логика фиксирована, конденсатор стартует из установившегося режима. Модель LED отличается от учебной.</small></details>
 <small>Шина V • 3,3 В, шина Z • земля. В столбце соединены A–E и отдельно F–J. OUT0 выведен на A2, IN0 на J2. Гнёзда одного узла подсвечиваются при наведении.</small><details><summary>Мирон · подсказка техника</summary><p id="help"></p></details>
 </section>
 <section><div class="row"><h2>МОНТАЖ</h2><span id="led"></span><span id="amps"></span></div>
 <div class="tools"><button id="labMode" hidden></button><button id="fly" hidden>Защитный диод</button><button id="wire">Провод</button><button id="resistor">Резистор</button><button id="diode">LED</button><button id="button">Кнопка</button><button id="capacitor" hidden>Конденсатор</button><select id="capval" aria-label="Ёмкость" hidden><option value="0.1">0,1 мкФ</option><option value="1" selected>1 мкФ</option><option value="10">10 мкФ</option></select><button id="remove">Снять</button><button id="undo">↶ Отмена</button></div>
 <svg id="bread" viewBox="0 0 484 366" aria-label="Макетная плата"></svg>
 <small id="hint"></small>
-<div class="row"><button id="key"></button><label>R <select id="res"><option value="330">330 Ом</option><option value="1000">1 кОм</option><option value="47">47 Ом</option><option value="10000">10 кОм</option></select></label><button id="apply">Изменить R1</button><button id="fix">Заменить LED</button></div>
+<div id="keys" class="tools" hidden></div><div class="row"><button id="key"></button><label>R <select id="res"><option value="330">330 Ом</option><option value="1000">1 кОм</option><option value="47">47 Ом</option><option value="10000">10 кОм</option></select></label><button id="apply">Изменить R1</button><button id="fix">Заменить LED</button></div>
 <small id="generic">Выбор R задаёт номинал новой детали. «Изменить R1» меняет первый резистор. Потяни за ножку для переноса. При токе LED свыше 15 мА за 20 мс он сгорает (−10). Замыкание шин −5.</small>
 </section>
 <section><div class="row"><h2>RV32I</h2><button id="build">Собрать</button></div>
@@ -138,6 +186,10 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <select id="kind" aria-label="Логический модуль"><option value="">Без модуля</option><option value="AND">И • AND</option><option value="OR">ИЛИ • OR</option><option value="NOT">НЕ • NOT</option><option value="XOR">Исключающее ИЛИ • XOR</option><option value="D">D-триггер</option></select>
 <div class="tools"><button id="swA"></button><button id="swB"></button><button id="swR"></button></div><output id="result"></output><small id="ports"></small></div>
 </section></article>
+<section id="feedbackPanel" hidden>
+<div class="row"><h2>ОБРАТНАЯ СВЯЗЬ</h2><span id="basisStatus" role="status"></span>
+<div class="tools"><button id="basisBtn">Подключить BetterSPICE</button><button class="active" id="captureRC">Записать 50 мс</button></div></div>
+<small id="cycleStats"></small></section>
 <section id="instruments" hidden><div class="row"><h2>ОСЦИЛЛОГРАФ</h2>
 <label class="amber">CH1 <select id="ch1"></select></label>
 <label class="mint">CH2 <select id="ch2"></select></label>
@@ -146,5 +198,5 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <small>По вертикали — В, по горизонтали — мс. Каналы относительно земли. Нажми на кривую, чтобы поставить курсор. Смена контакта очищает запись. <span id="stepNote"></span> <span id="pulseNote">Для одиночного импульса метки ↑ и ↓ показывают первые 12 переключений OUT0.</span></small></section>
 <section id="analysisPanel"><div class="row"><h2>ЛОГИЧЕСКИЙ АНАЛИЗАТОР</h2><span id="time"></span></div><svg id="trace" viewBox="0 0 960 104"></svg></section>
 <footer><button id="check">Проверить</button><span id="msg" role="status"></span><button id="next" hidden>Дальше →</button><button id="again">Новая попытка</button></footer>
-<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.7.1</small></p></div></main>
+<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.9.2</small></p></div></main>
 <script>

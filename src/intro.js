@@ -28,11 +28,11 @@ function showIntro(i){
 }
 function endIntro(){
  $('prologue').hidden=true;
- try{localStorage.setItem('polus7-intro-1','seen')}catch{}
+ try{if(window.polusDesktop)window.polusDesktop.mark();else localStorage.setItem('polus7-intro-1','seen')}catch{}
  mapView();
  $('launch').focus()
 }
-function setupIntro(){
+function setupIntro(seen=false){
  $('storySkip').onclick=endIntro;
  $('storyBack').onclick=()=>{if(pageIndex>0)showIntro(pageIndex-1)};
  $('storyNext').onclick=()=>pageIndex===2?endIntro():showIntro(pageIndex+1);
@@ -42,6 +42,6 @@ function setupIntro(){
   const action={ArrowLeft:'storyBack',ArrowRight:'storyNext',Escape:'storySkip'}[e.key];
   if(action){e.preventDefault();$(action).click()}
  });
- try{if(localStorage.getItem('polus7-intro-1')==='seen')return}catch{}
+ try{if(window.polusDesktop?seen:localStorage.getItem('polus7-intro-1')==='seen')return}catch{}
  showIntro(0)
 }

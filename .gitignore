@@ -1,3 +1,7 @@
 polus-7-progress*.json
 .DS_Store
 Thumbs.db
+saves/
+desktop/polus-7.html
+/dist/
+/cache/

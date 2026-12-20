@@ -18,12 +18,15 @@ let profile={v:7,done:best.map(x=>x>0),best:[...best],slots:{},owned:[false,fals
 let playing=false,story=false,activeLevel=100,storageOK=true,previousSave='',selected=1;
 function unlocked(id){return id>=1&&id<=8&&profile.done.slice(1,id).every(Boolean)}
 function funds(){return best.slice(1).reduce((a,b)=>a+b,0)-50*profile.owned[0]-100*profile.owned[1]}
-function slotKey(id,level){return id+'-'+level}
+function slotKey(id,level,feedback=false){return (feedback?'rc':id)+'-'+level}
 function save(){
  profile.best=[...best];
  const json=JSON.stringify(profile);
  if(json===previousSave&&storageOK)return;
- try{localStorage.setItem(saveKey,json);previousSave=json;storageOK=true}
+ try{
+  if(window.polusDesktop){decode(json);window.polusDesktop.save(json)}
+  else localStorage.setItem(saveKey,json);
+  previousSave=json;storageOK=true}
  catch{storageOK=false}
  $('saveNote').textContent=storageOK?'Черновик сохранён':'В памяти • скачай прогресс на карте'
 }
@@ -31,7 +34,7 @@ function remember(){
  if(!playing)return;
  const s={id:m.id,level:activeLevel,src:$('src').value,parts:m.parts.map(p=>({...p})),entries:entries.slice(-12),probe,black};
  for(const k of ['score','analog','R','kind','driver','load','pot','before','after','dead','tripped'])s[k]=m[k]??false;
- profile.slots[slotKey(m.id,activeLevel)]=s;save()
+ profile.slots[m.pair?'pair':slotKey(m.id,activeLevel,m.feedback)]=s;save()
 }
 function restoreDraft(s){
  if(!s)return;
@@ -66,6 +69,7 @@ function shop(i){
  profile.enabled[i]=!profile.enabled[i];applyStyle();save();menu()
 }
 function menu(){
+ $('pairLab').textContent=(profile.pairDone===true?'✓ ':'')+'Два поста · Задание по сети';
  const n=profile.done.slice(1).filter(Boolean).length;
  $('bank').textContent='ФОНД • '+funds();
  $('count').textContent=n+' / 8';
@@ -94,10 +98,10 @@ function menu(){
   b.disabled=!profile.owned[i]&&funds()<price;
   b.textContent=(i?'Медная обшивка':'Бирюзовый прибор')+' · '+(profile.owned[i]?(profile.enabled[i]?'снять':'включить'):price)
  });
- $('homeNote').textContent=!storageOK?'Хранилище недоступно. Скачай прогресс перед закрытием.':n===8?'Все четыре участка работают. Смена завершена.':'Черновики сохраняются отдельно для каждой сложности. Для переноса скачай прогресс.'
+ $('homeNote').textContent=!storageOK?'Не удалось сохранить. Скачай прогресс перед закрытием.':n===8?'Все четыре участка работают. Смена завершена.':'Черновики сохраняются отдельно для каждой сложности. Для переноса скачай прогресс.'
 }
 function mapView(){
- run=false;remember();playing=false;story=false;
+ run=false;remember();leavePair();playing=false;story=false;
  selected=unlocked(profile.selected)?profile.selected:1;
  $('home').hidden=false;$('lab').hidden=true;applyStyle();menu();window.scrollTo(0,0)
 }
@@ -105,9 +109,10 @@ function choose(id){
  if(!unlocked(id))return;
  selected=id;profile.selected=id;save();menu()
 }
-function openLab(id,campaign,level=profile.tier,fresh=false){
+function openLab(id,campaign,level=profile.tier,fresh=false,feedback=false,pair=false){
  if(campaign&&!unlocked(id))return;
- remember();run=false;playing=true;story=campaign;activeLevel=level;
+ remember();leavePair();run=false;playing=true;story=campaign;activeLevel=level;
+ $('level').hidden=false;$('check').hidden=false;$('check').textContent='Проверить';
  $('mission').value=id;$('level').value=level;$('home').hidden=true;$('lab').hidden=false;
  $('mission').hidden=story;$('campaignName').hidden=!story;$('campaignName').textContent=jobNames[id]||'';
  $('level').disabled=story;
@@ -117,8 +122,11 @@ function openLab(id,campaign,level=profile.tier,fresh=false){
  $('resistor').hidden=story&&id<2;$('button').hidden=story&&id<3;$('diode').hidden=story&&id===1;
  $('mission').disabled=story;
  if(campaign)profile.selected=id;
- const draft=fresh?null:profile.slots[slotKey(id,level)];
- start();restoreDraft(draft);remember();window.scrollTo(0,0)
+ const draft=fresh?null:profile.slots[pair?'pair':slotKey(id,level,feedback)];
+ start();if(feedback)setupFeedback();restoreDraft(draft);
+ if(pair)setupPair(!!draft);
+ if(!id&&!feedback&&!pair)setupFree();
+ remember();window.scrollTo(0,0)
 }
 function decode(raw){
  const check=x=>{if(!x)throw Error('Файл не прошёл проверку формата 0.7.')};
@@ -126,25 +134,26 @@ function decode(raw){
  const d=JSON.parse(raw);
  const arr=(x,n,fn)=>Array.isArray(x)&&x.length===n&&x.every(fn),bool=x=>typeof x==='boolean';
  check(d&&d.v===7&&arr(d.done,9,bool)&&arr(d.best,9,x=>Number.isInteger(x)&&x>=0&&x<=100));
+ check(d.pairDone===undefined||bool(d.pairDone));
  check(!d.done[0]&&d.best[0]===0&&d.best.every((v,i)=>!v||d.done[i]));
  check(arr(d.owned,2,bool)&&arr(d.enabled,2,bool)&&d.enabled.every((v,i)=>!v||d.owned[i]));
  check(d.best.reduce((a,b)=>a+b)>=50*d.owned[0]+100*d.owned[1]);
  check([60,100,150].includes(d.tier)&&Number.isInteger(d.selected)&&d.selected>=1&&d.selected<=8);
- check(d.slots&&typeof d.slots==='object'&&!Array.isArray(d.slots)&&Object.keys(d.slots).length<=30);
+ check(d.slots&&typeof d.slots==='object'&&!Array.isArray(d.slots)&&Object.keys(d.slots).length<=34);
  for(const [key,s] of Object.entries(d.slots)){
-  check(s&&Number.isInteger(s.id)&&s.id>=0&&s.id<=9&&[60,100,150].includes(s.level)&&key===slotKey(s.id,s.level));
+  check(s&&Number.isInteger(s.id)&&s.id>=0&&s.id<=9&&[60,100,150].includes(s.level)&&(key==='pair'&&s.id===0&&!s.analog&&!s.kind||key===slotKey(s.id,s.level)||s.id===0&&s.analog===true&&key===slotKey(0,s.level,true)));
   check(typeof s.src==='string'&&s.src.length<=40000&&Number.isInteger(s.score)&&s.score>=0&&s.score<=s.level);
   check(pins.has(s.probe)&&pins.has(s.black)&&Array.isArray(s.entries)&&s.entries.length<=12&&s.entries.every(x=>typeof x==='string'&&x.length<100));
   check(['analog','dead','tripped','before','after'].every(k=>bool(s[k]))&&(s.id===0||s.analog===(s.id>=6)));
   check(['','D','NOT','AND','OR','XOR'].includes(s.kind)&&(!s.kind||(!s.analog&&[0,4,5].includes(s.id))));
   check(['MOS','NPN'].includes(s.driver)&&['M','K'].includes(s.load)&&Number.isFinite(s.pot)&&s.pot>=0&&s.pot<=100);
   const values=[47,330,1000,10000],seen=new Set(),types=new Set();
-  check(values.includes(s.R)&&Array.isArray(s.parts)&&s.parts.length<=50);
+  check(values.includes(s.R)&&Array.isArray(s.parts)&&s.parts.length<=(s.id?50:96));
   for(const p of s.parts){
    check(p&&Object.values(modes).includes(p.t)&&(p.t==='C'?[.1,1,10]:values).includes(p.r));
    check((p.t!=='C'||s.analog&&s.id<8)&&(p.t!=='F'||s.id>=8));
    for(const k of [p.a,p.b]){check(pins.has(k)&&!seen.has(k));seen.add(k)}
-   if(!['W','R'].includes(p.t))check(!types.has(p.t));
+   if(!['W','R'].includes(p.t)&&(s.id||s.analog||key==='pair'||!['K','L'].includes(p.t)))check(!types.has(p.t));
    types.add(p.t)
   }
  }
@@ -157,7 +166,7 @@ function downloadProfile(){
  a.download='polus-7-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function initMenu(){
- try{const raw=localStorage.getItem(saveKey);if(raw){profile=decode(raw);best=[...profile.best]}}
+ if(!window.polusDesktop)try{const raw=localStorage.getItem(saveKey);if(raw){profile=decode(raw);best=[...profile.best]}}
  catch{storageOK=false}
  for(let i=1;i<=8;i++)$('job'+i).onclick=()=>choose(i);
  for(let i=0;i<4;i++)$('zone'+i).onclick=()=>choose(2*i+1+(profile.done[2*i+1]?1:0));
@@ -165,6 +174,8 @@ function initMenu(){
  $('skin').onclick=()=>shop(0);$('room').onclick=()=>shop(1);
  $('launch').onclick=()=>openLab(selected,true);
  $('teacher').onclick=()=>openLab(selected,false);
+ $('feedbackLab').onclick=()=>openLab(0,false,profile.tier,false,true);
+ $('pairLab').onclick=()=>openLab(0,false,100,false,false,true);
  $('bench').onclick=()=>openLab(0,false);
  $('powerBench').onclick=()=>openLab(9,false);
  $('map').onclick=mapView;

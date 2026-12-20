@@ -9,7 +9,7 @@ function logic(t,a,b){
 }
 function moduleState(m){
  let y=m.kind==='D'?m.q:0;
- const calc=value=>solve(m.parts,m.c.out,m.pressed,m.dead,{...m.sig,Y:value});
+ const calc=value=>solve(m.parts,m.c.out,switchState(m),m.dead,{...m.sig,Y:value});
  for(let i=0;i<5;i++){
   const n=calc(y);
   if(n.short)return n;

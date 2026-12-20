@@ -30,9 +30,12 @@ function renderScope(){
    path+=(pen?'L':'M')+X(p[0]).toFixed(2)+' '+Y(p[ch]).toFixed(2);pen=true}
   if(path)body+='<path fill="none" stroke="'+(ch===1?'#ffc157':'#76efa9')+'" stroke-width="2.6" d="'+path+'"/>'
  }
+ let lastLabel=-Infinity;
  for(let [t,on] of marks){
   if(t<start||t>start+span)continue;
   const x=X(t);
+  if(x-lastLabel<68||x>900)continue;
+  lastLabel=x;
   body+='<path stroke="#ded4ff" stroke-dasharray="3 3" d="M'+x+' 8V158"/><text x="'+(x+5)+'" y="12" font-size="12" fill="#ded4ff">OUT0 '+(on?'↑':'↓')+'</text>'
  }
  let p=points[Math.min(points.length-1,Math.round(cursor*(points.length-1)))];
@@ -46,7 +49,7 @@ function setupScope(){
  $('pulseNote').hidden=!m.analog;
  $('stepNote').textContent=m.analog?'Шаг выборки 50 мкс.':'Шаг выборки 1 мкс.';
  $('capacitor').hidden=$('capval').hidden=!m.analog||m.power;
- $('labMode').hidden=m.id!==0;
+ $('labMode').hidden=m.id!==0||!!m.feedback||!!m.pair;
  $('labMode').textContent=m.analog?'К цифровой лаборатории':'К аналоговой лаборатории';
  $('fine').hidden=m.analog;
  $('pot').value=m.pot;$('capval').value=1;$('span').value=!m.analog ? 0.1 : m.power ? 5 : 200;
@@ -54,6 +57,7 @@ function setupScope(){
   $(id).innerHTML=[...pins.keys()].map(k=>'<option>'+k+'</option>').join('');
   $(id).value=!m.analog?(id==='ch2'?'A2':'J2'):m.power?(id==='ch2'?'J14':'A2'):id==='ch2'?'J11':m.id===6?'J3':'J6'
  }
+ if(m.feedback){$('ch1').value='A2';$('ch2').value='J11';$('span').value=50}
  clearScope()
 }
 function burst(len){
@@ -83,14 +87,18 @@ $('scope').onpointerdown=e=>{
  const span=+$('span').value*1000,end=samples.at(-1)?.[0]||0;
  cursor=Math.min(1,frac*span/Math.max(1,Math.min(span,end)));renderScope()
 };
-$('pot').oninput=()=>{m.pot=+$('pot').value;if(m.power){m.drivers.clear();m.powerFrame=null}resetNet(m);draw()};
+$('pot').oninput=()=>{invalidateBasis();m.pot=+$('pot').value;if(m.power){m.drivers.clear();m.powerFrame=null}resetNet(m);draw()};
 $('shortPulse').onclick=()=>burst(2000);
 $('longPulse').onclick=()=>burst(100000);
 $('span').onchange=renderScope;
 $('ch1').onchange=$('ch2').onchange=()=>{clearScope();renderScope()};
 $('clearC').onclick=()=>{run=false;m.uc=0;m.pulse=0;resetNet(m);clearScope();say('Конденсатор разряжен.');draw()};
 $('labMode').onclick=()=>{
- if(m.id)return;
+ if(m.id||m.feedback||m.pair)return;
+ if(!m.analog&&['K','L'].some(t=>m.parts.filter(p=>p.t===t).length>1)){
+  say('В аналоговом режиме доступно по одной кнопке и LED. Сними лишние детали.');return
+ }
+ invalidateBasis();
  if(m.analog&&m.parts.some(p=>p.t==='C')){say('Перед переключением сними конденсатор.');return}
  m.analog=!m.analog;m.kind='';$('kind').value='';$('rack').hidden=m.analog;
  mode='wire';pick=null;edits=[];m.uc=0;resetNet(m);resetLogic();setupScope();run=false;lastBoard='';draw()

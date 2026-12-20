@@ -9,6 +9,10 @@ function curve(m,on){
  const key=m.c.out+2*(+m.pressed)+4*(+m.dead)+8*m.pulse+16*(+on);
  if(m.curves.has(key))return m.curves.get(key);
  const cap=m.cap;
+ if(m.basis){
+  const f=spiceCurve(m);
+  m.curves.set(key,f);return f
+ }
  const calc=inject=>solve(m.parts,m.c.out,m.pressed,m.dead,null,{cap,inject,conduct:on,pot:m.pot,pulse:m.pulse});
  const base=calc(false);
  if(base.short)return null;

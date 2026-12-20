@@ -8,11 +8,13 @@ tips.push('Провод H3–H11. В команде SLTIU замени 256 на 
 titles.push('Подключи вентилятор через ключ. При коде ADC0 ниже 512 выключай двигатель, иначе передавай код в ШИМ. Добавь защиту обмотки.','Сравни MOSFET и NPN. Запусти двигатель, затем исследуй включение и отпускание реле. Здесь нет штрафов.');
 tips.push('Провод H9–H14. Диод от I14 к V14 полосой к V. В ADDI измени 768 на 512. Нажми «Пуск» и поменяй температуру.','Для NPN замени провод B2–H5 резистором 1 кОм. Установи диод I14–V14 и провод H9–H14. Подай 100%. Контакт реле соединит J12 и J13 через 5 мс.');
 let m,run,h,pick,probe,entries,dirty,best=[0,0,0,0,0,0,0,0,0];
-try{const a=JSON.parse(localStorage.getItem('pole7-best'));if(Array.isArray(a)&&[4,6,8,9].includes(a.length)&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=100))best.splice(0,a.length,...a)}catch{}
+if(!window.polusDesktop)try{const a=JSON.parse(localStorage.getItem('pole7-best'));if(Array.isArray(a)&&[4,6,8,9].includes(a.length)&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=100))best.splice(0,a.length,...a)}catch{}
 
 function say(s){$('next').hidden=true;$('msg').textContent=s}
+const taskSafety=$('generic').textContent;
 function start(){
  let id=+$('mission').value;
+ $('generic').textContent=id?taskSafety:'Выбор R задаёт номинал новой детали. «Изменить R1» меняет первый резистор. Перегрузка отмечается без списания деталей и баллов.';
  m={id,power:id>=8,load:'M',driver:'MOS',analog:id>=6,uc:0,pulse:0,pot:id>=8?25:50,kind:id===4?'OR':id===5?'D':'',sig:{A:0,B:0,R:0},q:0,prev:0,last:-1,R:id===2?1000:330,pressed:false,parts:preset(id),cache:[],score:+$('level').value,dead:false};
  if(m.power)powerReset(m);
  $('power').hidden=!m.power;$('driver').value='MOS';$('load').value='M';
@@ -24,12 +26,13 @@ function start(){
  build();if(id===1)advance(4);say(!id||id===9?'Свободный режим. Штрафы отключены.':id===1?'Щуп на C5. Запиши первый замер.':'Проверка запускает отдельную копию программы.');draw()
 }
 function build(){
+ if(m.pair)m.approved=false;
  run=false;dirty=true;
  try{clearScope();m.c=cpu(assemble($('src').value));if(m.power)powerReset(m);dirty=false;h=[];say('Сборка готова. Нажми «Пуск» или «Шаг».');draw();return true}
  catch(e){say(e.message);draw();return false}
 }
 function advance(n){
- try{while(n--){if(!$('instruments').hidden&&(!m.analog||m.c.t%50===0))sample();let broken=tick(m);if(n<100)h.push([input(m),m.c.out,state(m).a,state(m).b,state(m).r,state(m).y]);if(broken){run=false;say('Светодиод сгорел. '+(m.id?'−10 баллов. ':'')+'Проверь R и замени деталь.');break}}}
+ try{while(n--){if(!$('instruments').hidden&&(!m.analog||m.c.t%50===0))sample();const prev=m.c.out;let broken=tick(m);if(!m.id&&m.analog&&prev!==m.c.out)noteEdge();if(n<100)h.push([input(m),m.c.out,state(m).a,state(m).b,state(m).r,state(m).y]);if(broken){run=false;say('Светодиод сгорел. '+(m.id?'−10 баллов. ':'')+'Проверь R и замени деталь.');break}}}
  catch(e){run=false;say(e.message)}
  h=h.slice(-100);draw()
 }
@@ -44,7 +47,7 @@ for(let k of ['A','B','R'])$('sw'+k).onclick=()=>{
  m.sig[k]^=1;m.last=-1;draw()
 };
 function draw(){
- guard();panel();renderScope();if(m.power)showPower();
+ refreshKeys();refreshPair();refreshFeedback();refreshSpice();guard();panel();renderScope();if(m.power)showPower();
  const n=state(m),d=m.kind==='D';
  for(let k of ['A','B','R']){
   const el=$('sw'+k);el.disabled=!m.kind||(k==='R'&&!d)||(k==='B'&&m.kind==='NOT');
@@ -53,8 +56,10 @@ function draw(){
  $('result').textContent=!m.kind?'U1 пуст':n.short?'Питание отключено':n.overload?'Перегрузка U1':n.loop?'Петля обратной связи':(d?'Q':'Y')+' = '+(n.y??'X')+'   IN0 = '+(n.input??'X');
  $('ports').textContent=d?'Источники D / CLK / R на J4 / J8 / J15. Входы U1 на J5 / J7 / J9. Выход Q на J12.':'Источники A и B на J4 и J8. Входы U1 на J5 и J7. Выход Y на J12. НЕ использует только A.';
  $('run').textContent=run?'Ⅱ Пауза':'▶ Пуск';$('key').setAttribute('aria-pressed',!!m.pressed);$('key').textContent=m.pressed?'КН • нажата':'КН • отпущена';
- $('score').textContent=m.id&&m.id!==9?m.score+' БАЛЛОВ':'СТЕНД';$('led').className=m.dead?'dead':amps(m)?'on':'';
+ $('score').textContent=m.id&&m.id!==9?m.score+' БАЛЛОВ':!m.id&&!m.pair&&!m.feedback?'∞ ДЕТАЛЕЙ':'СТЕНД';$('led').className=m.dead?'dead':amps(m)?'on':'';
  $('fix').disabled=!m.dead;$('amps').textContent=m.dead?'Обрыв LED':amps(m).toFixed(2)+' мА';
+ if(state(m).currents)$('amps').textContent='Σ '+amps(m).toFixed(2)+' мА';
+ if(!m.id&&!m.dead&&(state(m).currents?Math.max(...state(m).currents.values()):amps(m))>15)$('amps').textContent+=' • перегрузка LED';
  $('key').disabled=!m.parts.some(p=>p.t==='K');let c=m.c,ins=c.rom[c.pc/4];
  $('reg').innerText=dirty?'Требуется сборка':'x5  0x'+c.r[5].toString(16).padStart(8,'0')+'   x6  '+c.r[6]+(m.analog?'   x7  '+c.r[7]:'')+'\n'+(ins?'Строка '+(ins.n+1)+'  ·  0x'+ins.w.toString(16).padStart(8,'0'):'Конец программы');
  $('time').textContent=c.t+' мкс   /   10 мкс на деление';
@@ -78,17 +83,18 @@ $('record').onclick=()=>{
  if(m.id===1&&net(probe)==='u5'&&net(black)==='Z'){if(Math.abs(v)<.05&&m.c.out)m.before=true;if(m.before&&amps(m)>2&&v>2)m.after=true}
  entries.push(probe+'−'+black+' '+fmt(v)+' В');say('Замер записан.');panel()
 };
-$('src').oninput=()=>{run=false;dirty=true;say('Код изменён. При запуске он будет собран заново.');draw()};
+$('src').oninput=()=>{if(m.pair)m.approved=false;run=false;dirty=true;say('Код изменён. При запуске он будет собран заново.');draw()};
 $('build').onclick=$('reset').onclick=build;
 $('run').onclick=()=>{if(dirty&&!build())return;run=!run;draw()};
 $('step').onclick=()=>{if(dirty&&!build())return;run=false;advance(1)};
-$('key').onclick=()=>{m.pressed=!m.pressed;draw()};
+$('key').onclick=()=>{m.pressed=!m.pressed;invalidateBasis();draw()};
 $('mission').onchange=()=>openLab(+$('mission').value,false,activeLevel);
-$('level').onchange=()=>openLab(m.id,false,+$('level').value);
-$('again').onclick=()=>{if(window.confirm('Начать заново? Схема и код этой попытки будут заменены. Лучший результат сохранится.'))openLab(m.id,story,activeLevel,true)};
+$('level').onchange=()=>openLab(m.id,false,+$('level').value,false,m.feedback);
+$('again').onclick=()=>{if(window.confirm('Начать заново? Схема и код этой попытки будут заменены. Лучший результат сохранится.'))openLab(m.id,story,activeLevel,true,m.feedback,m.pair)};
 $('fix').onclick=()=>{m.dead=false;m.c.hot=0;say('Установлен новый светодиод.');draw()};
 $('next').onclick=()=>openLab(m.id+1,story,activeLevel);
 $('check').onclick=()=>{
+ if(m.pair)return checkPair();
  run=false;if(dirty&&!build())return;
  try{let err=verify(m,m.c.rom);if(err)say(err);
  else{const delta=award();

@@ -86,11 +86,13 @@ function preset(id){
 }
 // Постоянный ток. Идеальные проводники объединяются до составления матрицы.
 // Единственный LED имеет порог 2 В и дифференциальное сопротивление 1 Ом.
-function solve(parts,out,pressed,dead=false,drives=null,lab=null){
+function switchState(m){return m.closedKeys||m.pressed}
+function network(parts,out,pressed,dead=false,drives=null,lab=null){
  const links=new Map();
  function root(k){while(links.has(k))k=links.get(k);return k}
  const node=p=>root(net(p));
- for(let {t,a,b} of parts)if(t==='W'||(pressed&&t==='K')){
+ for(const p of parts)if(p.t==='W'||(p.t==='K'&&(pressed instanceof Set?pressed.has(p):pressed))){
+  const {a,b}=p;
   let i=node(a),j=node(b);if(i!==j)links.set(i,j)
  }
  const v=node('V1'),g=node('Z1'),o=node('A2'),input=node('J2');
@@ -110,7 +112,11 @@ function solve(parts,out,pressed,dead=false,drives=null,lab=null){
   fixed.set('pulse',lab.pulse*3.3);edges.push([node('J6'),'pulse',20]);
   outputs.push(['J6','pulse'])
  }
- if(drives){
+ if(drives?.pair){
+  fixed.set('remote',drives.rx*3.3);
+  edges.push([node('J15'),g,10000],[node('J16'),'remote',20]);
+  outputs.push(['J16','remote'])
+ }else if(drives){
   for(const [pin,k] of [['J4','A'],['J8','B'],['J15','R'],['J12','Y']]){
    if(drives[k]===null)continue;
    fixed.set(k,drives[k]*3.3);edges.push([node(pin),k,20]);outputs.push([pin,k])
@@ -118,8 +124,17 @@ function solve(parts,out,pressed,dead=false,drives=null,lab=null){
   for(const p of ['J5','J7','J9'])edges.push([node(p),g,10000])
  }
  for(const p of parts)if(p.t==='R')edges.push([node(p.a),node(p.b),p.r]);
- const led=parts.find(p=>p.t==='L');
- if(led&&!dead)edges.push(lab?.conduct?[node(led.a),node(led.b),1,2]:[node(led.a),node(led.b),1e9]);
+ return {node,v,g,o,input,fixed,edges,outputs,led:parts.find(p=>p.t==='L')}
+}
+function solve(parts,out,pressed,dead=false,drives=null,lab=null){
+ const circuit=network(parts,out,pressed,dead,drives,lab);
+ if(circuit.short)return circuit;
+ const {node,g,o,input,fixed,edges,outputs,led}=circuit;
+ const lamps=led&&!lab&&!dead?parts.filter(p=>p.t==='L'):[];
+ const multi=lamps.length>1;
+ const start=edges.length;
+ if(multi)for(const p of lamps)edges.push([node(p.a),node(p.b),1e9]);
+ else if(led&&!dead)edges.push(lab?.conduct?[node(led.a),node(led.b),1,2]:[node(led.a),node(led.b),1e9]);
  function linear(){
   const live=new Set(fixed.keys());
   for(let i=0;i<edges.length;i++)for(const [a,b] of edges){if(live.has(a))live.add(b);if(live.has(b))live.add(a)}
@@ -145,14 +160,34 @@ function solve(parts,out,pressed,dead=false,drives=null,lab=null){
  }
  let ans=linear(),i=0;
  const voltage=p=>ans.get(node(p))??null;
- if(!lab&&led&&!dead&&voltage(led.a)-voltage(led.b)>2){
+ let currents;
+ if(multi){
+  // Re-evaluate the conducting branches after each linear solve.
+  for(let pass=0;pass<=2*lamps.length+2;pass++){
+   let changed=false;
+   for(const [index,p] of lamps.entries()){
+    const branch=edges[start+index];
+    const on=voltage(p.a)-voltage(p.b)>2;
+    if(on===(branch[2]===1))continue;
+    branch[2]=on?1:1e9;branch[3]=on?2:0;changed=true
+   }
+   if(!changed)break;
+   ans=linear()
+  }
+  currents=new Map(lamps.map(p=>[p,Math.max(0,1000*(voltage(p.a)-voltage(p.b)-2))]));
+  i=[...currents.values()].reduce((a,b)=>a+b,0)
+ }else if(!lab&&led&&!dead&&voltage(led.a)-voltage(led.b)>2){
   edges.pop();edges.push([node(led.a),node(led.b),1,2]);ans=linear();
   i=Math.max(0,1000*(voltage(led.a)-voltage(led.b)-2))
  }
  const u=ans.get(input);
- return {voltage,i,joined:(a,b)=>node(a)===node(b),overload:outputs.some(([p,k])=>Math.abs(voltage(p)-fixed.get(k))>.16),port:Math.abs(3.3*out-ans.get(o))*50,input:u<.9900001?0:u>=2.31?1:null}
+ return {voltage,i,currents,joined:(a,b)=>node(a)===node(b),overload:outputs.some(([p,k])=>Math.abs(voltage(p)-fixed.get(k))>.16),port:Math.abs(3.3*out-ans.get(o))*50,input:u<.9900001?0:u>=2.31?1:null}
 }
 function state(m){
+ if(m.pair){
+  const k=m.c.out+2*Number(m.pressed)+4*Number(m.dead)+8*m.rx;
+  return m.cache[k]??=solve(m.parts,m.c.out,m.pressed,m.dead,{pair:true,rx:m.rx})
+ }
  if(m.power)return powerState(m);
  if(m.analog)return analogState(m);
  const k=m.c.out+2*Number(m.pressed)+4*Number(m.dead);
@@ -160,7 +195,7 @@ function state(m){
   if(m.last!==k){m.result=moduleState(m);m.last=k}
   return m.result
  }
- return m.cache[k]??=solve(m.parts,m.c.out,m.pressed,m.dead)
+ return m.cache[k]??=solve(m.parts,m.c.out,switchState(m),m.dead)
 }
 function amps(m){return state(m).i}
 function input(m){return state(m).input}
@@ -170,7 +205,7 @@ function tick(m){
 
  execute(m.c,input(m),state(m).adc);
  if(m.analog){const s=state(m);m.uc=s.next;m.wave=null}
- m.c.hot=amps(m)>15?m.c.hot+1:0;
+ m.c.hot=m.id&&amps(m)>15?m.c.hot+1:0;
  if(m.c.hot>=20000){m.dead=true;if(m.id)m.score=Math.max(0,m.score-10);return true}
  return false
 }

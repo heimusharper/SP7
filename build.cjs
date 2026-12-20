@@ -7,7 +7,7 @@ let shell = read('src/shell.html').replace('__STATION_PNG__', read('station.png'
 for (const name of ['arrival','archive','repair']) {
   shell = shell.replace('__'+name.toUpperCase()+'__', 'data:image/png;base64,'+read('art/'+name+'.png','base64'));
 }
-const modules = ['engine', 'logic', 'analog', 'power', 'board', 'scope', 'game', 'campaign', 'intro', 'boot'];
+const modules = ['engine', 'logic', 'analog', 'power', 'board', 'scope', 'game', 'campaign', 'intro', 'roster', 'deck', 'spice', 'feedback', 'pair', 'boot'];
 const scripts = modules.map(name => read('src/' + name + '.js')).join('');
 const html = shell + scripts + '</script><!--\n' + read('COPYING') + '--></html>\n';
 fs.writeFileSync(path.join(__dirname, 'polus-7.html'), html);

@@ -15,6 +15,9 @@ function edit(parts){
  changed()
 }
 function changed(){
+ if(m.pair)m.approved=false;
+ if(m.closedKeys){m.closedKeys=null;m.pressed=false}
+ invalidateBasis();
  pick=null;run=false;if(!m.parts.some(p=>p.t==='K'))m.pressed=false;m.cache=[];m.last=-1;m.c.hot=0;
  if(m.power){powerReset(m);m.c=cpu(m.c.rom);h=[]}if(m.analog){m.uc=0;resetNet(m);clearScope()}
  say(m.power?'Стенд сброшен после изменения монтажа. Нажми «Пуск».':'Монтаж изменён. Проверь цепь и продолжи выполнение.');draw()
@@ -30,8 +33,8 @@ function connect(a,b,move){
  if(t==='C')r=+$('capval').value;
  if(move){t=move.t;r=move.r}
  if(a===b||[a,b].some(k=>busy(k)&&busy(k)!==move)){say('Выбери два разных свободных отверстия.');return}
- if(!move&&['K','L','C','F'].includes(t)&&m.parts.some(p=>p.t===t)){say('В этой версии на плате по одной кнопке, ёмкости и LED.');return}
- if(!move&&m.parts.length>=50){say('Лимит стенда — 50 деталей.');return}
+ if(!move&&['K','L','C','F'].includes(t)&&(m.id||m.pair||m.analog||t==='C'||t==='F')&&m.parts.some(p=>p.t===t)){say('В этой версии на плате по одной кнопке, ёмкости и LED.');return}
+ if(!move&&m.id&&m.parts.length>=50){say('Лимит стенда — 50 деталей.');return}
  edit([...m.parts.filter(p=>p!==move),part(t,a,b,r)])
 }
 function select(k){
@@ -84,7 +87,7 @@ function panel(){
  $('points').textContent='⁺ '+probe+'   /   ⁻ '+black;
  $('log').textContent=entries.slice(-3).join(' · ');
  $('hint').textContent=(highlight||'')+'  '+(pick?'Начало '+pick+' • выбери второй контакт':modes[mode]?names[modes[mode]]+' • два щелчка или перетаскивание.'+(mode==='fly'?' Анод первым, полоса у катода.':mode==='diode'?' Начни с анода (+).':''):mode==='remove'?'Коснись ножки детали для удаления.':'Укажи точку измерения на плате.');
- const sig=JSON.stringify([m.analog,m.kind,m.parts,m.dead,m.pressed,amps(m)>.1,probe,black,pick,highlight]);
+ const sig=JSON.stringify([m.pair,m.analog,m.kind,m.parts,m.dead,m.pressed,m.keysVersion,amps(m)>.1,state(m).currents?[...state(m).currents.values()]:null,probe,black,pick,highlight]);
  if(sig===lastBoard)return;lastBoard=sig;
  let svg='<defs><linearGradient id="bak" x2="0" y2="100%"><stop stop-color="#faf2df"/><stop offset=".5" stop-color="#d5c7ae"/><stop offset="1" stop-color="#f8efdc"/></linearGradient><linearGradient id="bodyR" x2="0" y2="100%"><stop stop-color="#b07d4b"/><stop offset=".35" stop-color="#ffe4ae"/><stop offset="1" stop-color="#99542b"/></linearGradient><radialGradient id="light" cx="30%" cy="30%"><stop stop-color="#fffddd"/><stop offset=".4" stop-color="#ff753e"/><stop offset="1" stop-color="#d42106"/></radialGradient></defs><rect width="484" height="366" rx="12" fill="url(#bak)"/><path d="M4 35H480" stroke="#c04627" stroke-width="3"/><path d="M4 329H480" stroke="#297493" stroke-width="3"/><rect x="3" y="179" width="478" height="14" fill="#a69d89" rx="5"/>';
  function txt(x,y,s,c='#433e33',z=13){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" font-size="'+z+'" font-weight="bold">'+s+'</text>'}
@@ -106,8 +109,14 @@ function panel(){
  }
  if(p.t==='F')svg+='<g transform="translate('+a+' '+b+') rotate('+Math.atan2(v-y,u-x)*180/Math.PI+')"><rect x="-19" y="-8" width="38" height="16" fill="#22292b" stroke="#151b17" rx="4"/><rect x="10" y="-8" width="5" height="16" fill="#ece7d9"/></g>';
  if(p.t==='C')svg+='<rect x="'+(a-21)+'" y="'+(b-12)+'" rx="5" width="42" height="24" fill="#2f6091" stroke="#142f4b" stroke-width="2"/>'+txt(a,b+4,p.r+'µF','#fff6cb',11);
- if(p.t==='L')svg+='<ellipse cx="'+a+'" cy="'+(b+5)+'" rx="16" ry="12" fill="#631108"/><circle cx="'+a+'" cy="'+b+'" r="13" fill="'+(m.dead?'#342b29':amps(m)>.1?'url(#light)':'#882316')+'" stroke="#65110b" stroke-width="2"/><ellipse cx="'+(a-4)+'" cy="'+(b-5)+'" rx="5" ry="3" fill="#fff7"/>'+txt(x,y-8,'+','#9b200f',16);
- if(p.t==='K')svg+='<rect x="'+(a-19)+'" y="'+(b-17)+'" width="38" height="34" fill="#877c69" stroke="#26231d" stroke-width="3" rx="4"/><circle cx="'+a+'" cy="'+b+'" r="12" fill="'+(m.pressed?'#efac30':'#191a1c')+'" stroke="#524e43" stroke-width="3"/>'
+ if(p.t==='L')svg+='<ellipse cx="'+a+'" cy="'+(b+5)+'" rx="16" ry="12" fill="#631108"/><circle cx="'+a+'" cy="'+b+'" r="13" fill="'+(m.dead?'#342b29':(state(m).currents?.get(p)??amps(m))>.1?'url(#light)':'#882316')+'" stroke="#65110b" stroke-width="2"/><ellipse cx="'+(a-4)+'" cy="'+(b-5)+'" rx="5" ry="3" fill="#fff7"/>'+txt(x,y-8,'+','#9b200f',16);
+ if(p.t==='K')svg+='<rect x="'+(a-19)+'" y="'+(b-17)+'" width="38" height="34" fill="#877c69" stroke="#26231d" stroke-width="3" rx="4"/><circle cx="'+a+'" cy="'+b+'" r="12" fill="'+((m.closedKeys?m.closedKeys.has(p):m.pressed)?'#efac30':'#191a1c')+'" stroke="#524e43" stroke-width="3"/>'
+ }
+ if(m.pair){
+  for(const [col,label] of [[15,'TX'],[16,'RX']]){
+   const x=pins.get('J'+col)[0];
+   svg+='<rect x="'+(x-12)+'" y="317" width="24" height="16" rx="3" fill="#19465b"/>'+txt(x,330,label,'#fff4bf',12)
+  }
  }
  if(m.analog){
  for(const [col,name] of (m.power?[[3,'POT'],[5,'IN'],[9,'Q1'],[11,'ADC'],[14,'L']]:[[3,'POT'],[6,'GEN'],[11,'ADC']])){const x=pins.get('J'+col)[0];svg+='<rect x="'+(x-18)+'" y="316" width="36" height="17" rx="3" fill="#164959"/>'+txt(x,329,name,'#ffe7bb',12)}

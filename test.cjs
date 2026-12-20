@@ -3,10 +3,10 @@
 const assert=require('node:assert/strict'),fs=require('fs');
 const html=fs.readFileSync(__dirname+'/polus-7.html','utf8');
 const script=html.split('<script>')[1].split('</script>')[0];
-const elements=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(x=>[x[1],{id:x[1],setAttribute(){},focus(){},click(){if(!this.disabled)this.onclick()}}]));
+const elements=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(x=>[x[1],{id:x[1],setAttribute(){},replaceChildren(...kids){this.kids=kids},focus(){},click(){if(!this.disabled)this.onclick()}}]));
 const storage=new Map(),localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
 const window={addEventListener(){},scrollTo(){},confirm:()=>true};
-const document={body:{dataset:{}},addEventListener(){},getElementById:id=>elements[id]},location={href:'local'};
+const document={createElement:()=>({setAttribute(){}}),body:{dataset:{}},addEventListener(){},getElementById:id=>elements[id]},location={href:'local'};
 elements.mission.value=1;elements.level.value=100;
 let timer;const setInterval=f=>timer=f;
 const asm=fs.readFileSync(__dirname+'/gate.s','utf8');
@@ -137,5 +137,54 @@ const normal=localStorage.setItem;localStorage.setItem=()=>{throw Error('offline
 openLab(2,true,60);$('src').value='incomplete';remember();assert(!storageOK);mapView();
 assert.equal(decode(JSON.stringify(profile)).slots['2-60'].src,'incomplete');
 localStorage.setItem=normal;save();assert(storageOK);
+mapView();openLab(0,false,100,true);
+$('src').value='addi x6,x0,42';mapView();
+openLab(0,false,100,false,true);
+assert(m.feedback&&m.analog&&m.parts.length===2);
+$('captureRC').click();
+assert.equal(m.c.t,50000);assert.equal(samples.length,1001);assert.equal(m.c.adcReads,24993);
+assert(cycleText().includes('72.18'));assert.equal(marks[0][0],4);
+const code=$('src').value.replace('682','800');
+$('src').value=code;$('captureRC').click();
+assert(!cycleText().includes('72.18'));
+mapView();profile=decode(storage.get(saveKey));
+openLab(0,false,100);assert.equal($('src').value,'addi x6,x0,42');
+openLab(0,false,100,false,true);assert.equal($('src').value,code);
+assert(m.feedback&&m.analog&&!m.basis&&!run);
+$('again').click();assert.equal($('src').value,oscillator);
+assert.equal(profile.slots['0-100'].src,'addi x6,x0,42');
+console.log('PASS feedback timing, editable thresholds and separate drafts');
+mapView();openLab(0,false,100,true);
+const wallet=funds();
+assert($('check').hidden&&!$('analysisPanel').hidden&&!$('instruments').hidden);
+const holes=[...pins.keys()];
+for(let i=0;i<51;i++){mode='resistor';connect(holes[2*i],holes[2*i+1])}
+assert.equal(m.parts.length,51);mapView();profile=decode(storage.get(saveKey));openLab(0,false,100);
+assert.equal(m.parts.length,51);assert.equal(wallet,funds());
+$('again').click();
+for(const [tool,a,b] of [['button','V3','A3'],['button','V9','A9'],['resistor','B3','C6'],['resistor','B9','C12'],['diode','E6','Z6'],['diode','E12','Z12']]){
+ mode=tool;connect(a,b)
+}
+assert.equal(m.parts.length,6);
+$('keys').kids[0].onclick();assert(Math.abs(amps(m)-3.927)<.01);
+$('keys').kids[1].onclick();assert(Math.abs(amps(m)-7.855)<.01);
+$('keys').kids[0].onclick();assert(Math.abs(amps(m)-3.927)<.01);
+assert.equal(snapshotSpice(m,'A3','Z1').parts.filter(p=>p[0]==='D').length,2);
+mapView();$('pairLab').click();assert(m.pair&&!m.parts.length);
+const panelParts=[part('K','V2','H2'),part('W','B2','H15'),part('R','H16','H10'),part('L','I10','Z10')];
+edit(panelParts);checkPair();assert(!m.approved);
+$('src').value=asm;checkPair();assert(m.approved,$('msg').textContent);
+assert.throws(()=>verifyPost([panelParts[0],part('W','I2','H15'),...panelParts.slice(2)],assemble(asm)));
+const frames=[];window.polusDesktop={save:raw=>localStorage.setItem(saveKey,decode(raw)&&raw),signal:bits=>frames.push(bits)};
+pairEvent({status:'online',ip:'127.0.0.1'});pairEvent({status:'signal',bits:'010'});
+assert.equal(m.stage,1);$('key').click();advance(32);assert(frames.at(-1).startsWith('11'));
+pairEvent({status:'signal',bits:'112'});assert(amps(m)>3&&m.stage===2);
+$('key').click();advance(32);pairEvent({status:'signal',bits:'013'});
+assert(profile.pairDone&&m.credited&&amps(m)<.1);
+pairEvent({status:'closed'});assert(!m.online&&m.rx===0&&m.stage===0);
+mapView();profile=decode(storage.get(saveKey));assert.equal(profile.slots.pair.parts.length,4);
+assert.equal(profile.slots['0-100'].parts.length,6);assert.equal(wallet,funds());
+$('pairLab').click();assert.equal(m.parts.length,4);assert(!m.online);
+console.log('PASS free parts, independent buttons and lamps, network task and separate saves');
 console.log('PASS 8 missions, progression, fund, cosmetics, draft restoration and invalid files')
 `);
