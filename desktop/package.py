@@ -38,9 +38,9 @@ for platform, digest in SUMS.items():
             shutil.copyfile(ROOT/'desktop'/name, app/name)
         shutil.copyfile(ROOT/'src/deck.js', app/'deck.js')
         shutil.copyfile(ROOT/'polus-7.html', app/'polus-7.html')
-        for name in ['README.md','PAIR.md','COPYING']:
+        for name in ['README.md','PAIR.md','CAMPAIGN.md','SCENARIOS.md','GALLERY.md','example.json','COPYING']:
             shutil.copyfile(ROOT/name, folder/name)
-        out = dest/f'polus-7-0.9.2-{target}-x64.zip'
+        out = dest/f'polus-7-0.9.5-{target}-x64.zip'
         with ZipFile(out, 'w', ZIP_DEFLATED, compresslevel=2) as z:
             for p in sorted(folder.rglob('*')):
                 if p.is_file():

@@ -30,7 +30,7 @@ function endIntro(){
  $('prologue').hidden=true;
  try{if(window.polusDesktop)window.polusDesktop.mark();else localStorage.setItem('polus7-intro-1','seen')}catch{}
  mapView();
- $('launch').focus()
+ ($('trainingBar').hidden?$('launch'):$('training')).focus()
 }
 function setupIntro(seen=false){
  $('storySkip').onclick=endIntro;

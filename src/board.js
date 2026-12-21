@@ -5,6 +5,7 @@ let edits=[],black='Z1',drag=null,mode='wire',highlight='',lastBoard='';
 const modes={fly:'F',wire:'W',capacitor:'C',resistor:'R',diode:'L',button:'K'};
 const names={F:'Защитный диод',C:'Конденсатор',W:'Провод',R:'Резистор',K:'Кнопка',L:'Светодиод'};
 const busy=k=>m.parts.find(p=>p.a===k||p.b===k);
+const meterFmt=x=>m.id===6?x.toFixed(3):fmt(x);
 const fmt=x=>Math.abs(x)<.005?'0.00':x.toFixed(2);
 function reading(){
  let x=state(m).voltage(probe),y=state(m).voltage(black);
@@ -15,6 +16,8 @@ function edit(parts){
  changed()
 }
 function changed(){
+ if(m.sheet)sheetEdited();
+ forgetTrace();
  if(m.pair)m.approved=false;
  if(m.closedKeys){m.closedKeys=null;m.pressed=false}
  invalidateBasis();
@@ -24,8 +27,8 @@ function changed(){
 }
 function guard(){
  if(state(m).short){
-  run=false;if(!m.tripped){m.tripped=true;if(m.id&&m.id!==9)m.score=Math.max(0,m.score-5)}
-  say('Короткое замыкание! Защита отключила шины.'+(m.id&&m.id!==9?' −5 баллов.':'')+' Разомкни цепь.')
+  run=false;if(!m.tripped){m.tripped=true;if((m.gallery||m.sheet||m.id&&m.id!==9))m.score=Math.max(0,m.score-5)}
+  say('Короткое замыкание! Защита отключила шины.'+((m.gallery||m.sheet||m.id&&m.id!==9)?' −5 баллов.':'')+' Разомкни цепь.')
  }else m.tripped=false
 }
 function connect(a,b,move){
@@ -38,6 +41,7 @@ function connect(a,b,move){
  edit([...m.parts.filter(p=>p!==move),part(t,a,b,r)])
 }
 function select(k){
+ if(m.lesson>=2&&m.lesson!==3&&modes[mode])return;
  if(mode==='probe')probe=k;
  else if(mode==='black')black=k;
  else if(mode==='remove'){if(busy(k))edit(m.parts.filter(p=>p!==busy(k)))}
@@ -66,6 +70,7 @@ board.onpointerup=e=>{
  const a=drag,b=nearest(e);drag=null;if(!a||!b)return;
  if(a===b||!modes[mode])return select(b);
  const p=busy(a);pick=null;
+ if(m.lesson>=2&&m.lesson!==3)return;
  if(p)connect(p.a===a?b:p.a,p.b===a?b:p.b,p);
  else connect(a,b);
  panel()
@@ -83,7 +88,7 @@ $('apply').onclick=()=>{
 function panel(){
  for(const id of [...Object.keys(modes),'probe','black','remove'])$(id).className=mode===id?'active':'';
  let value=reading();
- $('meter').textContent=value===null?'—':fmt(value)+' В';
+ $('meter').textContent=value===null?'—':meterFmt(value)+' В';
  $('points').textContent='⁺ '+probe+'   /   ⁻ '+black;
  $('log').textContent=entries.slice(-3).join(' · ');
  $('hint').textContent=(highlight||'')+'  '+(pick?'Начало '+pick+' • выбери второй контакт':modes[mode]?names[modes[mode]]+' • два щелчка или перетаскивание.'+(mode==='fly'?' Анод первым, полоса у катода.':mode==='diode'?' Начни с анода (+).':''):mode==='remove'?'Коснись ножки детали для удаления.':'Укажи точку измерения на плате.');
@@ -97,7 +102,7 @@ function panel(){
  let on=net(k)===net(pick||highlight||'Q0');
  svg+='<rect x="'+(x-8)+'" y="'+(y-8)+'" width="16" height="16" rx="3" fill="'+(on?'#ffc341':'#bcb39e')+'"/><rect x="'+(x-5)+'" y="'+(y-5)+'" width="10" height="10" rx="2" fill="#38352e"/>'
  }
- svg+=txt(66,190,'OUT ▲  ▼ IN');
+ svg+=txt(66,190,'OUT ▲  ▼ IN');if(m.gallery===20)svg+=txt(403,190,'OUT1 ▲ ▼ IN1');
  for(let p of m.parts){
  let [x,y]=pins.get(p.a),[u,v]=pins.get(p.b),a=(u+x)/2,b=(v+y)/2;
  let color=p.t==='W'?('Z'.includes(p.b[0])||p.a[0]==='Z'?'#165c92':p.a[0]==='V'||p.b[0]==='V'?'#b33219':'#14685c'):'#726854';
@@ -131,5 +136,5 @@ function panel(){
  }
  for(let [k,c,r] of [[black,'#101722',12],[probe,'#d42d16',9],[pick,'#ffb800',10]])if(k){
  let [x,y]=pins.get(k);svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="4"/>'}
- board.innerHTML=svg
+ board.innerHTML=svg+trainingPins()
 }

@@ -85,9 +85,34 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 #pairPanel #lanCode{width:110px}
 #lineState,#lineBits,#lineProgress{font:bold 15px monospace;color:#9be9cc}
 #lineProgress{color:#ffd291}
+#trainingBar{margin:10px 0;flex-direction:row;background:#25403e;border-color:#967951}
+#trainingBar h2,#measureGoal{color:#ffd291}
+#measureGoal{display:block;margin:10px 0 0}
+#traceLog{font:15px/1.6 monospace;color:#9be9cc}
+#mentor{padding:18px;background:#eddab8;color:#233831;border:3px ridge #ae8856;line-height:1.55;border-radius:4px}
+#mentor h2{color:#203835;margin:12px 0}
+#mentor strong{display:block;border-top:1px solid #866d4e;padding:12px 0;font:700 16px/1.5 monospace}
+body[data-lesson] #lab .brief{font-size:16px;line-height:1.4}
+body[data-lesson] :is(#partSettings,#spice,#generic,#run,#saveNow),body[data-lesson="4"] #record,body[data-lesson="2"] #bread~#keys{display:none!important}
+body:is([data-lesson="1"],[data-lesson="2"],[data-lesson="3"]) #cpuPanel>:not(#mentor){display:none!important}
+body:is([data-lesson="2"],[data-lesson="4"],[data-lesson="5"]) #lab article>section:nth-child(2)>.tools{display:none!important}
+body[data-lesson] #task{line-height:1.38}
+#galleryJobs,#shiftJobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px}
+#galleryJobs button,#shiftJobs button{white-space:normal;text-align:left;min-height:54px}
+#shiftBar{margin:10px 0}
+#sheetNotes{line-height:1.55}
+#sheetNotes li{margin:10px 0}
+#sheetNotes .actual{color:#ffd27f}
+#answerBox select{max-width:100%}
+body[data-sheet] #cpuPanel>:not(#sheetNotes),body[data-demo] #saveNote,body[data-sheet] :is(#saveNow,#key,#fix,#button){display:none!important}
+#galleryBar{margin:10px 0}
+#galleryGraph{display:block;width:100%;background:#10231f;border-radius:6px}
+#galleryReport{color:#ffdc95;white-space:pre-line}
+body[data-gallery] #src{min-height:260px}
+body[data-gallery] #cpuPanel{min-width:0}
 </style>
 <main><div id="roster" hidden>
-<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ЖУРНАЛ СМЕНЫ &nbsp; / &nbsp; 0.9.2</span></header>
+<header><h1>✴ ПОЛЮС-7</h1><span class="tag">ЖУРНАЛ СМЕНЫ &nbsp; / &nbsp; 0.9.5</span></header>
 <div id="panoramaLogin" aria-hidden="true"></div>
 <section><h2 id="rosterTitle">Кто заступает на смену?</h2>
 <div id="rosterList"></div>
@@ -111,6 +136,12 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 </div>
 <div id="home" hidden>
 <header><h1>✴ ПОЛЮС-7</h1><span class="tag">ДИСПЕТЧЕРСКАЯ &nbsp; / &nbsp; ПЕРВАЯ СМЕНА</span><button id="switchUser" hidden></button><strong id="bank"></strong></header>
+<section class="row" id="trainingBar"><h2>00 · Практикум Мирона</h2><span id="trainingNote"></span><button class="active" id="training">Начать обучение →</button></section>
+<section id="shiftBar"><div class="row"><h2>II · Отсыревшая щитовая</h2><span id="shiftCount"></span><button id="shiftTeacher">Преподавателю · JSON</button></div>
+<div id="shiftJobs"></div>
+<div id="sheetTools" hidden><div class="tools"><select id="demoPick" aria-label="Заявка для показа"></select><button id="demoOpen">Показать опыт</button><button id="template">Скачать пример</button><button id="readSheet">Открыть JSON</button><input id="sheetFile" type="file" accept=".json,application/json" hidden></div>
+<small id="sheetNote">Демонстрация без баллов и сохранения. В примере можно заменить схему, текст и условия замеров.</small></div></section>
+<section id="galleryBar"><div class="row"><h2>III · Галерея шлюзов</h2><span id="galleryCount"></span><button id="galleryTeacher">Показать без зачёта</button></div><div id="galleryTools" hidden><select id="galleryPick" aria-label="Опыт в галерее"></select> <button id="galleryOpen">Начать показ</button></div><div id="galleryJobs"></div></section>
 <div id="panorama" aria-label="Карта полярной станции">
 <div id="zones"><button id="zone0"></button><button id="zone1"></button><button id="zone2"></button><button id="zone3"></button></div>
 </div>
@@ -123,7 +154,7 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <button id="launch" class="active"></button><small id="slotNote"></small>
 </section>
 <section><h2>МАСТЕРСКАЯ</h2>
-<button id="replay">Пролог · Два огня</button><button id="teacher">Все задания · преподавателю</button>
+<button id="trainingReplay" hidden>Повторить практикум Мирона</button><button id="replay">Пролог · Два огня</button><button id="teacher">Все задания · преподавателю</button>
 <div class="tools"><button id="bench">Свободный режим</button><button id="powerBench">Силовой стенд</button></div>
 <button id="pairLab">Два поста · Задание по сети</button>
 <button id="feedbackLab">Опыт · Автогенератор RV32I</button>
@@ -145,7 +176,7 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <small id="pairGuide">В одной локальной сети первый пост создаёт пару, второй вводит его IP и код. TCP 47371, без шифрования. Используйте доверенную сеть класса.</small>
 <div class="row"><span id="lineBits"></span><span id="lineProgress"></span><button id="testLine" class="active">Проверить мой пост</button></div>
 </section>
-<article><section><aside><b>ДИСПЕТЧЕР ЛАДА</b><svg id="station" viewBox="0 0 260 82" aria-hidden="true">
+<article><section><aside><b id="speaker">ДИСПЕТЧЕР ЛАДА</b><svg id="station" viewBox="0 0 260 82" aria-hidden="true">
 <g fill="none" stroke="#514331" stroke-width="1.5" stroke-linejoin="round">
 <path d="M1 53L40 19 63 42 100 8 138 43 159 29 180 47 222 26 259 54M19 38L40 19 36 31 44 29 53 38M72 34L100 8 96 24 106 18 115 30 103 26 95 33 93 24 80 37M0 56Q64 41 130 58T260 54M3 73Q62 57 113 68T255 65"/>
 <path fill="#efd5a8" d="M51 62V46L64 36H128L143 46V62Z"/><path fill="#514331" d="M49 46L62 35H129L145 46Z"/>
@@ -167,12 +198,12 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <div class="tools"><button id="labMode" hidden></button><button id="fly" hidden>Защитный диод</button><button id="wire">Провод</button><button id="resistor">Резистор</button><button id="diode">LED</button><button id="button">Кнопка</button><button id="capacitor" hidden>Конденсатор</button><select id="capval" aria-label="Ёмкость" hidden><option value="0.1">0,1 мкФ</option><option value="1" selected>1 мкФ</option><option value="10">10 мкФ</option></select><button id="remove">Снять</button><button id="undo">↶ Отмена</button></div>
 <svg id="bread" viewBox="0 0 484 366" aria-label="Макетная плата"></svg>
 <small id="hint"></small>
-<div id="keys" class="tools" hidden></div><div class="row"><button id="key"></button><label>R <select id="res"><option value="330">330 Ом</option><option value="1000">1 кОм</option><option value="47">47 Ом</option><option value="10000">10 кОм</option></select></label><button id="apply">Изменить R1</button><button id="fix">Заменить LED</button></div>
+<div id="keys" class="tools" hidden></div><div class="row" id="partSettings"><button id="key"></button><label>R <select id="res"><option value="330">330 Ом</option><option value="1000">1 кОм</option><option value="47">47 Ом</option><option value="10000">10 кОм</option></select></label><button id="apply">Изменить R1</button><button id="fix">Заменить LED</button></div>
 <small id="generic">Выбор R задаёт номинал новой детали. «Изменить R1» меняет первый резистор. Потяни за ножку для переноса. При токе LED свыше 15 мА за 20 мс он сгорает (−10). Замыкание шин −5.</small>
 </section>
-<section><div class="row"><h2>RV32I</h2><button id="build">Собрать</button></div>
+<section id="cpuPanel"><div id="sheetNotes" hidden><b id="sheetNumber"></b><h2>Журнал замеров</h2><ol id="observations"></ol><label id="answerBox" hidden>Ответ <select id="answer"></select></label><p id="sheetStatus" role="status"></p><button id="submitSheet" class="active">Сдать ремонт</button><button id="continueSheet" hidden>Дальше →</button></div><div id="mentor" hidden><b id="lessonStep"></b><h2>Записная книжка</h2><p id="lessonTips"></p><strong id="lessonFormula"></strong></div><div class="row"><h2>RV32I</h2><button id="build">Собрать</button></div>
 <textarea id="src" maxlength="40000" spellcheck="false" wrap="off" aria-label="Ассемблер"></textarea><output id="reg"></output><div class="row"><button id="run">▶ Пуск</button><button id="step">Шаг</button><button id="reset">Сброс CPU</button></div>
-<details><summary>Справка по командам</summary><p>LUI загружает старшие 20 бит. ADDI прибавляет число, x0 всегда равен нулю. ANDI оставляет выбранные биты. Маска 1 сохраняет младший бит. LW читает вход по адресу 0x40000000. SW пишет на выход по адресу 0x40000004. JAL x0, loop возвращает к метке loop. SLTIU записывает 1, если беззнаковое значение меньше заданного числа, иначе 0. XORI с 1 инвертирует младший бит. LW с адресом 8(x5) при x5 = 0x40000000 читает ADC0. BLTU переходит к метке, если первый регистр меньше второго без учёта знака. SW по адресу 16(x5) задаёт ШИМ 0…1023 на OUT0. Один шаг занимает 1 мкс.</p></details>
+<details><summary>Справка по командам</summary><p>LUI загружает старшие 20 бит. ADDI прибавляет число, x0 всегда равен нулю. ANDI оставляет выбранные биты. Маска 1 сохраняет младший бит. LW читает вход по адресу 0x40000000. SW пишет на выход по адресу 0x40000004. JAL x0, loop возвращает к метке loop. SLTIU записывает 1, если беззнаковое значение меньше заданного числа, иначе 0. XORI с 1 инвертирует младший бит. LW с адресом 8(x5) при x5 = 0x40000000 читает ADC0. LW с адресом 12(x5) читает миллисекунды с запуска CPU. SUB вычитает второй источник из первого. BEQ переходит к метке при равенстве, BNE при неравенстве. BLTU переходит к метке, если первый регистр меньше второго без учёта знака. SW по адресу 16(x5) задаёт ШИМ 0…1023 на OUT0. Один шаг занимает 1 мкс.</p></details>
 <div id="analog" hidden><h2>ПАНЕЛЬ СИГНАЛОВ</h2>
 <label for="pot">Потенциометр • J3 • <b id="percent"></b></label><input id="pot" type="range" min="0" max="100" step="0.1" value="50">
 <output id="adc"></output><small id="portNotes">J11 • вход АЦП, 0…1023. J6 • генератор. Выбери длительность импульса для новой записи с нулевым зарядом.</small>
@@ -184,7 +215,7 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <small>Потенциометр J3 задаёт температуру на J11. Защита при ошибке отключает ключ. Исправь цепь, затем запусти программу. В миссии авария стоит 10 баллов.</small></div>
 <div id="rack" hidden><h2>U1 / ЛОГИКА</h2>
 <select id="kind" aria-label="Логический модуль"><option value="">Без модуля</option><option value="AND">И • AND</option><option value="OR">ИЛИ • OR</option><option value="NOT">НЕ • NOT</option><option value="XOR">Исключающее ИЛИ • XOR</option><option value="D">D-триггер</option></select>
-<div class="tools"><button id="swA"></button><button id="swB"></button><button id="swR"></button></div><output id="result"></output><small id="ports"></small></div>
+<div class="tools"><button id="swA"></button><button id="swB"></button><button id="swR"></button></div><output id="result"></output><small id="ports"></small><button id="toTrace" hidden>К замерам на анализаторе ↓</button></div>
 </section></article>
 <section id="feedbackPanel" hidden>
 <div class="row"><h2>ОБРАТНАЯ СВЯЗЬ</h2><span id="basisStatus" role="status"></span>
@@ -196,7 +227,11 @@ body[data-room="yes"]{background:linear-gradient(135deg,#402c28,#110e16)}body[da
 <label>Окно <select id="span"><option id="fine" value="0.1">100 мкс</option><option value="5">5 мс</option><option value="20">20 мс</option><option value="50">50 мс</option><option value="200">200 мс</option></select></label></div>
 <svg viewBox="0 0 960 188" id="scope" aria-label="Напряжение в вольтах по времени в миллисекундах"></svg><div id="readout"></div>
 <small>По вертикали — В, по горизонтали — мс. Каналы относительно земли. Нажми на кривую, чтобы поставить курсор. Смена контакта очищает запись. <span id="stepNote"></span> <span id="pulseNote">Для одиночного импульса метки ↑ и ↓ показывают первые 12 переключений OUT0.</span></small></section>
-<section id="analysisPanel"><div class="row"><h2>ЛОГИЧЕСКИЙ АНАЛИЗАТОР</h2><span id="time"></span></div><svg id="trace" viewBox="0 0 960 104"></svg></section>
+<section id="galleryPanel" hidden><div class="row"><h2>АНАЛИЗАТОР · ИСПЫТАНИЯ</h2><span id="galleryProgress"></span></div>
+<div class="tools" id="galleryCases"></div><small id="galleryGuide"></small>
+<svg id="galleryGraph" viewBox="0 0 960 155" aria-label="Запись сигналов с отметками времени"></svg>
+<div id="galleryReport" role="status"></div></section>
+<section id="analysisPanel"><div class="row"><h2>ЛОГИЧЕСКИЙ АНАЛИЗАТОР</h2><span id="time"></span></div><div id="measureControls" hidden><div class="tools"><button id="traceA"></button><button id="traceB"></button><button id="traceR"></button><button class="active" id="sampleLogic">Снять 16 тактов</button><button id="clearLogic">Сброс измерений</button></div><b id="measureGoal"></b></div><svg id="trace" viewBox="0 0 960 104"></svg><small id="traceLog" hidden></small></section>
 <footer><button id="check">Проверить</button><span id="msg" role="status"></span><button id="next" hidden>Дальше →</button><button id="again">Новая попытка</button></footer>
-<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.9.2</small></p></div></main>
+<p class="row"><small id="status"></small><small><button id="saveNow">Сохранить</button> <span id="saveNote"></span> <a id="download" download="polus-7.html">Исходный код</a> · AGPL-3.0-only · 0.9.5</small></p></div></main>
 <script>

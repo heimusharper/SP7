@@ -30,9 +30,10 @@ function spiceSignature(){
  return JSON.stringify([m.id,m.parts,m.c.out,m.pressed,m.keysVersion,m.dead,m.kind,m.sig,m.q,m.analog,m.pot,probe,black,$('spiceMode').value])
 }
 function refreshSpice(){
- $('spice').hidden=m.power||!!m.pair;
+ $('spice').hidden=m.power||!!m.pair||!!m.sheet||!!m.gallery;
+ if(m.sheet||m.gallery)return;
  $('spiceRC').hidden=m.id!==0||!!m.feedback||!!m.parts.length||!!m.kind;
- if(m.power||m.pair)return;
+ if(m.power||m.pair||m.lesson)return;
  if(!m.id&&!m.feedback){
   $('task').textContent=m.analog?'Сравни импульсы 2 и 100 мс на входе J11. Превысит ли напряжение порог 1,65 В?':freeTask;
   $('help').textContent=m.analog?'Подключи 10 кОм между H6 и H11, затем 1 мкФ между I11 и Z15. Установи щупы на J11 и Z1.':freeHelp

@@ -3,7 +3,7 @@ const jobNames=['','Маяк погас','Запасной маяк','Сигна
 const sectors=['Маяки','Шлюз','Радиорубка','Машинный зал'];
 const radioLog=['',
  '«Вега» ждёт у входа в бухту. Измерь напряжение до ремонта и после, чтобы следующая смена нашла обрыв быстрее.',
- 'Пока «Вега» идёт к причалу, займёмся запасным огнём. На складе три номинала резисторов. Выбери тот, с которым диод переживёт полярную ночь.',
+ 'Пока «Вега» идёт к причалу, займёмся запасным огнём. Выбери на складе резистор, с которым диод переживёт полярную ночь.',
  'Трактор с грузом у ворот. Водитель должен видеть огонь, пока дежурный держит кнопку. Сверь вход и выход на анализаторе.',
  'Вчера створка пошла вверх без разрешения дежурного. Проверь каждую комбинацию двух разрешений, включая случай, когда оба сняты.',
  'Ночью сработала тревога. К приходу смены лампа уже погасла. Сохрани сигнал по такту, пока оператор не нажмёт сброс.',
@@ -17,7 +17,8 @@ const saveKey='polus7-v7';
 let profile={v:7,done:best.map(x=>x>0),best:[...best],slots:{},owned:[false,false],enabled:[false,false],selected:best.slice(1).findIndex(x=>!x)+1||8,tier:100};
 let playing=false,story=false,activeLevel=100,storageOK=true,previousSave='',selected=1;
 function unlocked(id){return id>=1&&id<=8&&profile.done.slice(1,id).every(Boolean)}
-function funds(){return best.slice(1).reduce((a,b)=>a+b,0)-50*profile.owned[0]-100*profile.owned[1]}
+function shiftFunds(p){return [...p.shift||[],...p.gallery||[]].reduce((a,b)=>a+(b||0),0)}
+function funds(){return shiftFunds(profile)+best.slice(1).reduce((a,b)=>a+b,0)-50*profile.owned[0]-100*profile.owned[1]}
 function slotKey(id,level,feedback=false){return (feedback?'rc':id)+'-'+level}
 function save(){
  profile.best=[...best];
@@ -31,15 +32,24 @@ function save(){
  $('saveNote').textContent=storageOK?'Черновик сохранён':'В памяти • скачай прогресс на карте'
 }
 function remember(){
- if(!playing)return;
+ if(!playing||m.demo)return;
  const s={id:m.id,level:activeLevel,src:$('src').value,parts:m.parts.map(p=>({...p})),entries:entries.slice(-12),probe,black};
  for(const k of ['score','analog','R','kind','driver','load','pot','before','after','dead','tripped'])s[k]=m[k]??false;
- profile.slots[m.pair?'pair':slotKey(m.id,activeLevel,m.feedback)]=s;save()
+ if(needsTrace())s.proof=m.proof||0;
+ if(m.sheet)s.work={index:m.sheetIndex,variant:m.variant,records:m.records,answer:$('answer').value||''};
+ profile.slots[m.gallery?galleryKey(m.gallery,activeLevel):m.sheet?sheetKey(m.sheetIndex,activeLevel):m.lesson?'training':m.pair?'pair':slotKey(m.id,activeLevel,m.feedback)]=s;save()
 }
 function restoreDraft(s){
  if(!s)return;
  m.parts=s.parts.map(p=>({...p}));
  for(const k of ['score','analog','R','kind','driver','load','pot','before','after','dead','tripped'])m[k]=s[k];
+ if(needsTrace()){
+  m.proof=s.proof||0;
+  if(m.id===5&&m.proof){
+   const n=[1,3,7,15].indexOf(m.proof);
+   m.sig={A:+(n<2),B:+(n>=1),R:+(n===3)};m.prev=m.sig.B;m.q=+(n===1||n===2)
+  }
+ }
  m.cache=[];m.last=-1;m.wave=null;m.curves=null;
  probe=s.probe;black=s.black;entries=[...s.entries];lastBoard='';
  $('res').value=m.R;$('kind').value=m.kind;$('driver').value=m.driver;$('load').value=m.load;
@@ -69,6 +79,7 @@ function shop(i){
  profile.enabled[i]=!profile.enabled[i];applyStyle();save();menu()
 }
 function menu(){
+ lessonMenu();shiftMenu();galleryMenu();
  $('pairLab').textContent=(profile.pairDone===true?'✓ ':'')+'Два поста · Задание по сети';
  const n=profile.done.slice(1).filter(Boolean).length;
  $('bank').textContent='ФОНД • '+funds();
@@ -101,6 +112,8 @@ function menu(){
  $('homeNote').textContent=!storageOK?'Не удалось сохранить. Скачай прогресс перед закрытием.':n===8?'Все четыре участка работают. Смена завершена.':'Черновики сохраняются отдельно для каждой сложности. Для переноса скачай прогресс.'
 }
 function mapView(){
+ delete document.body.dataset.lesson;
+ closeGalleryPanel();delete document.body.dataset.demo;delete document.body.dataset.sheet;$('sheetNotes').hidden=true;
  run=false;remember();leavePair();playing=false;story=false;
  selected=unlocked(profile.selected)?profile.selected:1;
  $('home').hidden=false;$('lab').hidden=true;applyStyle();menu();window.scrollTo(0,0)
@@ -109,9 +122,12 @@ function choose(id){
  if(!unlocked(id))return;
  selected=id;profile.selected=id;save();menu()
 }
-function openLab(id,campaign,level=profile.tier,fresh=false,feedback=false,pair=false){
+function openLab(id,campaign,level=profile.tier,fresh=false,feedback=false,pair=false,work=null){
+ closeGalleryPanel();delete document.body.dataset.demo;delete document.body.dataset.sheet;$('sheetNotes').hidden=true;
+ $('wire').hidden=false;
  if(campaign&&!unlocked(id))return;
  remember();leavePair();run=false;playing=true;story=campaign;activeLevel=level;
+ $('speaker').textContent='ДИСПЕТЧЕР ЛАДА';$('mentor').hidden=true;$('next').textContent='Дальше →';
  $('level').hidden=false;$('check').hidden=false;$('check').textContent='Проверить';
  $('mission').value=id;$('level').value=level;$('home').hidden=true;$('lab').hidden=false;
  $('mission').hidden=story;$('campaignName').hidden=!story;$('campaignName').textContent=jobNames[id]||'';
@@ -122,6 +138,7 @@ function openLab(id,campaign,level=profile.tier,fresh=false,feedback=false,pair=
  $('resistor').hidden=story&&id<2;$('button').hidden=story&&id<3;$('diode').hidden=story&&id===1;
  $('mission').disabled=story;
  if(campaign)profile.selected=id;
+ if(work){start();if(work.gallery)setupGallery(work,fresh);else setupSheet(work,fresh);remember();window.scrollTo(0,0);return}
  const draft=fresh?null:profile.slots[pair?'pair':slotKey(id,level,feedback)];
  start();if(feedback)setupFeedback();restoreDraft(draft);
  if(pair)setupPair(!!draft);
@@ -134,14 +151,19 @@ function decode(raw){
  const d=JSON.parse(raw);
  const arr=(x,n,fn)=>Array.isArray(x)&&x.length===n&&x.every(fn),bool=x=>typeof x==='boolean';
  check(d&&d.v===7&&arr(d.done,9,bool)&&arr(d.best,9,x=>Number.isInteger(x)&&x>=0&&x<=100));
+ check(d.lesson===undefined||Number.isInteger(d.lesson)&&d.lesson>=1&&d.lesson<=5);
+ check(d.trained===undefined||bool(d.trained));
  check(d.pairDone===undefined||bool(d.pairDone));
  check(!d.done[0]&&d.best[0]===0&&d.best.every((v,i)=>!v||d.done[i]));
  check(arr(d.owned,2,bool)&&arr(d.enabled,2,bool)&&d.enabled.every((v,i)=>!v||d.owned[i]));
- check(d.best.reduce((a,b)=>a+b)>=50*d.owned[0]+100*d.owned[1]);
+ check(d.gallery===undefined||arr(d.gallery,6,x=>x===null||Number.isInteger(x)&&x>=0&&x<=100));
+ check(d.shift===undefined||arr(d.shift,6,x=>x===null||Number.isInteger(x)&&x>=0&&x<=100));
+ check(shiftFunds(d)+d.best.reduce((a,b)=>a+b)>=50*d.owned[0]+100*d.owned[1]);
  check([60,100,150].includes(d.tier)&&Number.isInteger(d.selected)&&d.selected>=1&&d.selected<=8);
- check(d.slots&&typeof d.slots==='object'&&!Array.isArray(d.slots)&&Object.keys(d.slots).length<=34);
+ check(d.slots&&typeof d.slots==='object'&&!Array.isArray(d.slots)&&Object.keys(d.slots).length<=71);
  for(const [key,s] of Object.entries(d.slots)){
-  check(s&&Number.isInteger(s.id)&&s.id>=0&&s.id<=9&&[60,100,150].includes(s.level)&&(key==='pair'&&s.id===0&&!s.analog&&!s.kind||key===slotKey(s.id,s.level)||s.id===0&&s.analog===true&&key===slotKey(0,s.level,true)));
+  check(s&&Number.isInteger(s.id)&&s.id>=0&&s.id<=9&&[60,100,150].includes(s.level)&&(key.startsWith('gallery-')?validGallery(key,s):key.startsWith('sheet-')?validWork(key,s):key==='training'&&d.lesson&&s.id===0&&!s.analog&&!s.kind||key==='pair'&&s.id===0&&!s.analog&&!s.kind||key===slotKey(s.id,s.level)||s.id===0&&s.analog===true&&key===slotKey(0,s.level,true)));
+  check(s.proof===undefined||s.id===4&&Number.isInteger(s.proof)&&s.proof>=0&&s.proof<=15||s.id===5&&[0,1,3,7,15].includes(s.proof));
   check(typeof s.src==='string'&&s.src.length<=40000&&Number.isInteger(s.score)&&s.score>=0&&s.score<=s.level);
   check(pins.has(s.probe)&&pins.has(s.black)&&Array.isArray(s.entries)&&s.entries.length<=12&&s.entries.every(x=>typeof x==='string'&&x.length<100));
   check(['analog','dead','tripped','before','after'].every(k=>bool(s[k]))&&(s.id===0||s.analog===(s.id>=6)));
@@ -166,6 +188,7 @@ function downloadProfile(){
  a.download='polus-7-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function initMenu(){
+ setupSheetMenu();setupGalleryMenu();
  if(!window.polusDesktop)try{const raw=localStorage.getItem(saveKey);if(raw){profile=decode(raw);best=[...profile.best]}}
  catch{storageOK=false}
  for(let i=1;i<=8;i++)$('job'+i).onclick=()=>choose(i);

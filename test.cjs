@@ -19,7 +19,17 @@ $('storyNext').click();$('storyNext').click();assert(!$('repair').hidden);
 $('storyNext').click();assert($('prologue').hidden);
 assert.equal(localStorage.getItem('polus7-intro-1'),'seen');
 assert(!$('home').hidden&&$('lab').hidden);assert($('job2').disabled);
-$('launch').onclick();assert(story&&m.id===1);
+$('training').click();
+$('record').click();assert(!m.learned);
+select('V5');select('C5');$('probe').click();select('E5');$('record').click();$('next').click();
+assert.equal(m.lesson,2);$('swap').click();$('record').click();$('next').click();
+select('V8');select('C8');mapView();profile=decode(storage.get(saveKey));$('training').click();
+assert.equal(m.lesson,3);assert.equal(m.parts.length,1);
+$('resistor').click();select('D8');select('Z8');$('probe').click();select('A8');$('record').click();$('next').click();
+assert.equal(m.lesson,4);$('step').click();$('step').click();$('next').click();
+assert.equal(m.lesson,5);$('src').value=lamp;$('src').oninput();build();advance(3);$('record').click();$('next').click();
+assert(profile.trained&&!profile.slots.training);
+$('launch').onclick();assert(story&&m.id===1);assert(!$('wire').hidden);
 assert($('analysisPanel').hidden);
 assert.deepEqual(assemble(asm).map(x=>x.w),[0x400002b7,0x0002a303,0x00137313,0x0062a223,0xff5ff06f]);
 assert.deepEqual(assemble(filterCode).map(x=>x.w),[0x400002b7,0x0082a303,0x20033393,0x0013c393,0x0072a223,0xff1ff06f]);
@@ -72,19 +82,28 @@ for(const [type,truth] of Object.entries({AND:'0001',OR:'0111',NOT:'1100',XOR:'0
   assert.equal(input(m),+truth[i],type+i)
  }
 }
-install('AND');$('check').onclick();assert.equal(best[4],100,$('msg').textContent);
+install('AND');$('check').onclick();assert.equal(best[4],0);
+$('sampleLogic').click();assert.equal(m.proof,1);
+$('src').oninput();assert.equal(m.proof,0);$('sampleLogic').click();
+for(const k of ['A','B','A']){$('trace'+k).click();$('sampleLogic').click()}
+$('traceB').click();$('check').onclick();assert.equal(best[4],100,$('msg').textContent);
 $('swA').onclick();$('swB').onclick();advance(8);assert(amps(m)>2);
 $('next').onclick();assert.equal(m.id,5);assert(verify(m,m.c.rom));connect('H15','H9');
 $('swA').onclick();assert.equal(input(m),0);$('swB').onclick();assert.equal(input(m),1);
 $('swA').onclick();assert.equal(input(m),1);$('swR').onclick();assert.equal(input(m),0);
-$('check').onclick();assert.equal(best[5],100,$('msg').textContent);
+$('check').onclick();assert.equal(best[5],0);$('clearLogic').click();
+for(const k of ['A','B','A','R']){
+ $('trace'+k).click();$('sampleLogic').click();
+ if(k==='B'){assert.equal(m.proof,3);mapView();openLab(5,false,activeLevel)}
+}
+assert.equal(m.proof,15);$('check').onclick();assert.equal(best[5],100,$('msg').textContent);
 $('next').onclick();assert.equal(m.id,6);
 assert.equal(state(m).adc,null);assert(verify(m,m.c.rom));
 connect('H3','H11');assert.equal(state(m).adc,512);assert(verify(m,m.c.rom));
 $('src').value=night.replace('256','512');$('src').oninput();$('check').onclick();
 assert.equal(best[6],100,$('msg').textContent);
-$('pot').value=49.9;$('pot').oninput();advance(12);assert.equal(m.c.out,1);assert.equal(m.c.r[6],510);
-$('pot').value=50;$('pot').oninput();advance(12);assert.equal(m.c.out,0);
+$('pot').value=49.9;$('pot').oninput();advance(12);assert.equal(m.c.out,1);assert.equal(m.c.r[6],510);assert.equal($('meter').textContent,'1.647 В');
+$('pot').value=50;$('pot').oninput();advance(12);assert.equal($('meter').textContent,'1.650 В');assert.equal(m.c.out,0);
 $('next').onclick();assert.equal(m.id,7);assert(verify(m,m.c.rom));
 $('capacitor').onclick();select('I11');select('Z11');assert.equal(m.cap.r,1);
 $('shortPulse').onclick();assert.equal(samples.length,4001);
@@ -185,6 +204,89 @@ pairEvent({status:'closed'});assert(!m.online&&m.rx===0&&m.stage===0);
 mapView();profile=decode(storage.get(saveKey));assert.equal(profile.slots.pair.parts.length,4);
 assert.equal(profile.slots['0-100'].parts.length,6);assert.equal(wallet,funds());
 $('pairLab').click();assert.equal(m.parts.length,4);assert(!m.online);
+mapView();
+assert(profile.done.slice(1).every(Boolean));
+const base=funds();
+for(const j of sheets){
+ validateSheet(j);
+ for(const variant of j.variants){
+  openSheet(-1,{...j,variants:[variant]});
+  for(const s of variant.steps){
+   const n=m.records.length;
+   edit(parseParts(s.layout));[probe,black]=s.measure;
+   if(s.choices)$('answer').value=String(s.answer+1);
+   $('record').click();assert.equal(m.records.length,n+1,j.title+' '+$('msg').textContent)
+  }
+  $('submitSheet').click();assert(!$('continueSheet').hidden);$('continueSheet').click()
+ }
+}
+assert.equal(base,funds());assert(!profile.shift);
+assert.throws(()=>validateSheet({...sheets[0],variants:[]}));
+assert.throws(()=>parseParts(['W B2 A5','L B2 C8']));
+assert.throws(()=>parseParts(['L X9 C8']));
+assert.throws(()=>parseParts(['R V5 A5 123']));
+openSheet(0);
+for(let index=0;index<6;index++){
+ assert.equal(m.sheetIndex,index);
+ $('submitSheet').click();assert($('continueSheet').hidden);
+ const original=m.variant;
+ for(const [k,s] of currentSteps().entries()){
+  if(k===1){
+   mapView();profile=decode(storage.get(saveKey));openSheet(index);
+   assert.equal(original,m.variant);assert.equal(m.records.length,1);
+  }
+  edit(parseParts(s.layout));
+  [black,probe]=s.measure;$('record').click();assert.equal(m.records.length,k);
+  $('swap').click();
+  if(s.choices){
+   $('record').click();assert.equal(m.records.length,k);$('answer').value=String(s.answer+1);
+   $('undo').click();edit(parseParts(s.layout));assert.equal($('answer').value,String(s.answer+1))
+  }
+  $('record').click();assert.equal(m.records.length,k+1,$('msg').textContent)
+ }
+ $('submitSheet').click();assert.equal(funds(),base+100*(index+1));
+ $('submitSheet').click();assert.equal(funds(),base+100*(index+1));$('continueSheet').click()
+}
+assert(!playing);profile=decode(storage.get(saveKey));
+assert.equal(profile.slots['0-100'].parts.length,6);
+assert.equal(profile.shift.length,6);
+console.log('PASS 6 sheet jobs, all variants, draft continuation, scoring and teacher mode')
+mapView();
+const baseGallery=funds();
+assert.equal(assemble('sub x10,x10,x8')[0].w,0x40850533);
+assert.equal(assemble('here: beq x6,x0,here')[0].w,0x00030063);
+assert.equal(assemble('here: bne x6,x0,here')[0].w,0x00031063);
+const clockCPU=cpu(assemble('lw x6, 12(x5)'));clockCPU.r[5]=0x40000000;clockCPU.t=23456;execute(clockCPU,0);
+assert.equal(clockCPU.r[6],23);
+openGallery(15);
+for(let id=15;id<=20;id++){
+ assert.equal(m.gallery,id);
+ $('check').click();assert($('next').hidden);
+ const original=$('src').value;
+ if(id===15){$('kind').value='XOR';$('kind').onchange();connect('H12','H2')}
+ if(id===17){$('kind').value='D';$('kind').onchange();connect('H8','H7')}
+ if(id===20){
+  connect('H14','H15');
+  const unsafe=assemble('lui x5, 0x40000\\naddi x6, x0, 3\\nsw x6, 4(x5)');
+  assert.throws(()=>runGallery(m,unsafe,galleryCases(20)[2]),/Оба разрешения/);
+ }
+ if(![15,17].includes(id)){
+  for(const b of $('galleryCases').kids)b.onclick();
+  $('check').click();assert($('next').hidden,'bad starter '+id)
+ }
+ const fixed=original.replace('xori x6, x6, 0','xori x6, x6, 1').replace('x9, x0, 1   #','x9, x0, 6   #').replace('x9, x0, 500','x9, x0, 1000').replace('x0, count  #','x0, release  #').replace('x12, x0, 500','x12, x0, 2000').replace('xori x7, x7, 0','xori x7, x7, 3');
+ $('src').value=fixed;$('src').oninput();
+ mapView();profile=decode(storage.get(saveKey));openGallery(id);assert.equal($('src').value,fixed);
+ for(const b of $('galleryCases').kids){
+  b.onclick();assert($('galleryReport').textContent.startsWith('✓'),id+' '+$('galleryReport').textContent)
+ }
+ $('check').click();assert.equal(funds(),baseGallery+100*(id-14),$('msg').textContent);
+ $('check').click();assert.equal(funds(),baseGallery+100*(id-14));$('next').click()
+}
+assert(!playing);
+openGallery(15,true);assert.equal(m.kind,'OR');mapView();
+assert.equal(profile.gallery.length,6);
+console.log('PASS gallery 15–20, timer, two ports, draft restoration and repeated credit');
 console.log('PASS free parts, independent buttons and lamps, network task and separate saves');
 console.log('PASS 8 missions, progression, fund, cosmetics, draft restoration and invalid files')
 `);

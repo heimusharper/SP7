@@ -25,18 +25,20 @@ function assemble(text){
  size(2);let p=a[1].match(/^([^()]+)\((x\d+)\)$/);if(!p)bad(n,'Пример адреса — 4(x5)');
  let off=val(p[1]),r=reg(a[0]);w=reg(p[2])<<15|2<<12;
  w|=op==='lw'?off<<20|r<<7|3:(off>>5)<<25|r<<20|(off&31)<<7|35
- }else if(op==='bltu'){
+ }else if(op==='sub'){
+ size(3);w=0x40000033|reg(a[2])<<20|reg(a[1])<<15|reg(a[0])<<7
+ }else if(['bltu','beq','bne'].includes(op)){
  size(3);if(!labels.has(a[2]))bad(n,'Неизвестная метка '+a[2]);
  let j=labels.get(a[2])-4*i;
- w=(j>>>12&1)<<31|(j>>>5&63)<<25|reg(a[1])<<20|reg(a[0])<<15|6<<12|(j>>>1&15)<<8|(j>>>11&1)<<7|99
+ w=(j>>>12&1)<<31|(j>>>5&63)<<25|reg(a[1])<<20|reg(a[0])<<15|({bltu:6,beq:0,bne:1}[op])<<12|(j>>>1&15)<<8|(j>>>11&1)<<7|99
  }else if(op==='jal'){
  size(2);if(!labels.has(a[1]))bad(n,'Неизвестная метка '+a[1]);
  let j=labels.get(a[1])-4*i;w=(j>>>20&1)<<31|(j&2046)<<20|(j>>>11&1)<<20|(j&0xff000)|reg(a[0])<<7|111
- }else bad(n,'Доступны LUI, ADDI, ANDI, SLTIU, XORI, LW, SW, BLTU, JAL');
+ }else bad(n,'Доступны LUI, ADDI, ANDI, SLTIU, XORI, LW, SW, SUB, BEQ, BNE, BLTU, JAL');
  return {w:w>>>0,n}
  })
 }
-function cpu(rom){return {rom,r:new Uint32Array(32),pc:0,t:0,out:0,hot:0,reads:0,writes:0,adcReads:0,pwmWrites:0,duty:null}}
+function cpu(rom){return {rom,r:new Uint32Array(32),pc:0,t:0,out:0,out1:0,timers:0,hot:0,reads:0,writes:0,adcReads:0,pwmWrites:0,duty:null}}
 function execute(c,input,adc=null){
  const ins=c.rom[c.pc/4];if(!ins)throw Error('Конец программы. Добавь цикл JAL.');
  const w=ins.w,a=c.r[w>>>15&31], b=c.r[w>>>20&31], d=w>>>7&31;
@@ -45,7 +47,8 @@ function execute(c,input,adc=null){
  case 55:c.r[d]=w&0xfffff000;break;
  case 3:{
   const addr=(a+(w>>20))>>>0;
-  if(addr===0x40000008){
+  if(addr===0x4000000c){c.r[d]=Math.floor(c.t/1000);c.timers++}
+  else if(addr===0x40000008){
    if(adc===null)throw Error('ADC0 не подключён. Проверь J11.');
    c.r[d]=adc;c.adcReads++
   }else if(addr===0x40000000){
@@ -60,12 +63,13 @@ function execute(c,input,adc=null){
  }
  case 35:{
   const addr=(a+((w>>25)<<5|d))>>>0;
-  if(addr===0x40000004){c.out=b&1;c.duty=null}
+  if(addr===0x40000004){c.out=b&1;c.out1=(b>>>1)&1;c.duty=null}
   else if(addr===0x40000010){c.duty=Math.min(b,1023);c.pwmWrites++}
   else throw Error('Запись OUT0 — 4(x5), ШИМ — 16(x5).');
   c.writes++;break
  }
- case 99:if(a<b)next=c.pc+((w>>31<<12)|(w>>>7&1)<<11|(w>>>25&63)<<5|d&30);break;
+ case 51:c.r[d]=a-b;break;
+ case 99:if((w>>12&7)===6?a<b:(w>>12&7)===1?a!==b:a===b)next=c.pc+((w>>31<<12)|(w>>>7&1)<<11|(w>>>25&63)<<5|d&30);break;
  case 111:c.r[d]=next;next=c.pc+((w>>31<<20)|(w&0xff000)|(w>>>20&1)<<11|(w>>>21&2046)<<1);break;
  default:throw Error('Неизвестная команда')
  }
@@ -112,7 +116,11 @@ function network(parts,out,pressed,dead=false,drives=null,lab=null){
   fixed.set('pulse',lab.pulse*3.3);edges.push([node('J6'),'pulse',20]);
   outputs.push(['J6','pulse'])
  }
- if(drives?.pair){
+ if(drives?.dual){
+  fixed.set('src1',3.3*drives.out1);
+  edges.push([node('A15'),'src1',20],[node('J15'),g,10000]);
+  outputs.push(['A15','src1'])
+ }else if(drives?.pair){
   fixed.set('remote',drives.rx*3.3);
   edges.push([node('J15'),g,10000],[node('J16'),'remote',20]);
   outputs.push(['J16','remote'])
@@ -184,6 +192,16 @@ function solve(parts,out,pressed,dead=false,drives=null,lab=null){
  return {voltage,i,currents,joined:(a,b)=>node(a)===node(b),overload:outputs.some(([p,k])=>Math.abs(voltage(p)-fixed.get(k))>.16),port:Math.abs(3.3*out-ans.get(o))*50,input:u<.9900001?0:u>=2.31?1:null}
 }
 function state(m){
+ if(m.gallery===20){
+  const k=m.c.out+2*m.c.out1;
+  if(!m.cache[k]){
+   const s=solve(m.parts,m.c.out,switchState(m),false,{dual:true,out1:m.c.out1});
+   const high=bit(s.voltage('J15'));
+   s.input=s.input===null||high===null?null:s.input+2*high;
+   m.cache[k]=s
+  }
+  return m.cache[k]
+ }
  if(m.pair){
   const k=m.c.out+2*Number(m.pressed)+4*Number(m.dead)+8*m.rx;
   return m.cache[k]??=solve(m.parts,m.c.out,m.pressed,m.dead,{pair:true,rx:m.rx})
@@ -195,7 +213,7 @@ function state(m){
   if(m.last!==k){m.result=moduleState(m);m.last=k}
   return m.result
  }
- return m.cache[k]??=solve(m.parts,m.c.out,switchState(m),m.dead)
+ return m.cache[k]??=solve(m.leak?[...m.parts,m.leak]:m.parts,m.c.out,switchState(m),m.dead)
 }
 function amps(m){return state(m).i}
 function input(m){return state(m).input}

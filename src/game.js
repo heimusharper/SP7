@@ -1,8 +1,8 @@
 $('download').href=location.href;
 const titles=['Собери делитель из двух одинаковых резисторов. Проверь напряжение в середине и поменяй щупы местами.','Маяк не горит. Запиши напряжение C5 относительно Z. Восстанови связь OUT0 с резистором и повтори замер.','Зажги запасной маяк. Измени число в ADDI, собери программу и подбери резистор для тока 2–6 мА.','Подключи кнопку к IN0. Исправь ANDI. Светодиод должен гореть только при нажатии.'];
 const tips=['Поставь резисторы V8–C8 и D8–Z8. Красный щуп на A8, чёрный на Z1. Ожидается 1,65 В.','Соедини B2 с B5. Оба щупа можно оставить на месте.','В ADDI замени 0 на 1. Выбери 330 Ом и нажми «Изменить R1», затем «Пуск».','Соедини J10 с J2. В ANDI замени маску 0 на 1. Запусти программу и нажми КН.'];
-titles.push('Открой шлюз только при двух разрешениях. Выбери модуль U1 и подай его выход на вход контроллера. Проверь четыре комбинации A и B.','Запомни тревогу D по нарастающему фронту CLK. Подключи сброс R, который гасит сигнал даже без такта.');
-tips.push('Выбери И. Соедини H12 с H2 и нажми «Пуск». Включи оба разрешения. Выключи любое из них.','Установи D-триггер. Соедини H15 с H9. Нажми «Пуск». Включи D, затем CLK. Выключи D. Тревога останется до сброса R или нового фронта с D = 0.');
+titles.push('Открой шлюз только при двух разрешениях. Выбери модуль U1 и подай его выход на вход контроллера. Запиши на анализаторе четыре комбинации A и B.','Запомни тревогу D по нарастающему фронту CLK. Подключи сброс R. Запиши на анализаторе установку D, фронт CLK, удержание и сброс.');
+tips.push('Выбери И. Соедини H12 с H2. На анализаторе нажимай «Снять 16 тактов» для каждой пары входов. Только при 11 все три дорожки Y, IN0 и OUT0 должны выйти на единицу.','Установи D-триггер. Соедини H15 с H9. На анализаторе включи D, затем CLK, выключи D и включи R. После каждого действия нажимай «Снять 16 тактов». Следи за Q.');
 titles.push('Подключи движок потенциометра к ADC0. Свет должен гореть при коде ниже 512 и гаснуть начиная с 512. Исправь порог в программе.','Помеха длится 2 мс. Поставь конденсатор после резистора 10 кОм. Короткий импульс не должен включать LED, длинный должен включить его за 30 мс.');
 tips.push('Провод H3–H11. В команде SLTIU замени 256 на 512. Запусти программу и сравни 49,9% с 50%.','Выбери 1 мкФ, поставь конденсатор между I11 и Z11. Сравни импульсы 2 и 100 мс. Порог на графике отмечен пунктиром на уровне 1,65 В.');
 titles.push('Подключи вентилятор через ключ. При коде ADC0 ниже 512 выключай двигатель, иначе передавай код в ШИМ. Добавь защиту обмотки.','Сравни MOSFET и NPN. Запусти двигатель, затем исследуй включение и отпускание реле. Здесь нет штрафов.');
@@ -40,7 +40,7 @@ function resetLogic(){
  m.q=0;m.prev=0;m.last=-1;m.cache=[];h=[];
 }
 $('kind').onchange=()=>{
- run=false;m.kind=$('kind').value;m.sig={A:0,B:0,R:0};resetLogic();
+ forgetTrace();run=false;m.kind=$('kind').value;m.sig={A:0,B:0,R:0};resetLogic();
  say('Модуль заменён. Сигналы сброшены. Для исполнения программы нажми «Пуск».');draw()
 };
 for(let k of ['A','B','R'])$('sw'+k).onclick=()=>{
@@ -53,10 +53,11 @@ function draw(){
   const el=$('sw'+k);el.disabled=!m.kind||(k==='R'&&!d)||(k==='B'&&m.kind==='NOT');
   el.textContent=(d?({A:'D',B:'CLK',R:'R'})[k]:k)+' • '+m.sig[k];el.className=m.sig[k]?'active':''
  }
+ tracePanel();
  $('result').textContent=!m.kind?'U1 пуст':n.short?'Питание отключено':n.overload?'Перегрузка U1':n.loop?'Петля обратной связи':(d?'Q':'Y')+' = '+(n.y??'X')+'   IN0 = '+(n.input??'X');
  $('ports').textContent=d?'Источники D / CLK / R на J4 / J8 / J15. Входы U1 на J5 / J7 / J9. Выход Q на J12.':'Источники A и B на J4 и J8. Входы U1 на J5 и J7. Выход Y на J12. НЕ использует только A.';
  $('run').textContent=run?'Ⅱ Пауза':'▶ Пуск';$('key').setAttribute('aria-pressed',!!m.pressed);$('key').textContent=m.pressed?'КН • нажата':'КН • отпущена';
- $('score').textContent=m.id&&m.id!==9?m.score+' БАЛЛОВ':!m.id&&!m.pair&&!m.feedback?'∞ ДЕТАЛЕЙ':'СТЕНД';$('led').className=m.dead?'dead':amps(m)?'on':'';
+ $('score').textContent=m.lesson?'ОПЫТ '+m.lesson+' / 5':m.demo?'ДЕМО':m.gallery||m.sheet||m.id&&m.id!==9?m.score+' БАЛЛОВ':!m.id&&!m.pair&&!m.feedback?'∞ ДЕТАЛЕЙ':'СТЕНД';$('led').className=m.dead?'dead':amps(m)?'on':'';
  $('fix').disabled=!m.dead;$('amps').textContent=m.dead?'Обрыв LED':amps(m).toFixed(2)+' мА';
  if(state(m).currents)$('amps').textContent='Σ '+amps(m).toFixed(2)+' мА';
  if(!m.id&&!m.dead&&(state(m).currents?Math.max(...state(m).currents.values()):amps(m))>15)$('amps').textContent+=' • перегрузка LED';
@@ -64,7 +65,11 @@ function draw(){
  $('reg').innerText=dirty?'Требуется сборка':'x5  0x'+c.r[5].toString(16).padStart(8,'0')+'   x6  '+c.r[6]+(m.analog?'   x7  '+c.r[7]:'')+'\n'+(ins?'Строка '+(ins.n+1)+'  ·  0x'+ins.w.toString(16).padStart(8,'0'):'Конец программы');
  $('time').textContent=c.t+' мкс   /   10 мкс на деление';
  if(state(m).port>8&&!state(m).short)$('amps').textContent+=' • перегрузка OUT0';
- $('status').textContent='Лучшие результаты   '+best.slice(1).map((x,i)=>'0'+(i+1)+' • '+x+'%').join('   /   ');
+ $('status').textContent=m.gallery?'Галерея шлюзов • '+(m.demo?'Демонстрация без сохранения':'Монтаж и код сохраняются') :m.sheet?'Щитовая • '+(m.demo?'Демонстрация без сохранения':'Замеры сохраняются в черновике'):'Лучшие результаты   '+best.slice(1).map((x,i)=>'0'+(i+1)+' • '+x+'%').join('   /   ');
+ if(m.gallery){
+  $('reg').innerText+='\nТаймер '+Math.floor(m.c.t/1000)+' мс · x7 '+c.r[7]+' · x8 '+c.r[8]+(m.gallery===20?' · OUT1 '+c.out1:'');
+  return
+ }
  const height=m.kind?264:104;
  $('trace').setAttribute('viewBox','0 0 960 '+height);
  $('trace').setAttribute('class',m.kind?'expanded':'');
@@ -79,24 +84,37 @@ function draw(){
  }$('trace').innerHTML=svg
 }
 $('record').onclick=()=>{
- const v=reading();if(v===null){say('Контакт плавает. Выбери другую точку.');return}
+ const v=reading();if(v===null){if(m.sheet)$('sheetStatus').textContent=state(m).short?'Короткое замыкание. Проверь шины.':'Контакт плавает. Проверь подключение.';say('Контакт плавает. Выбери другую точку.');return}
  if(m.id===1&&net(probe)==='u5'&&net(black)==='Z'){if(Math.abs(v)<.05&&m.c.out)m.before=true;if(m.before&&amps(m)>2&&v>2)m.after=true}
- entries.push(probe+'−'+black+' '+fmt(v)+' В');say('Замер записан.');panel()
+ entries.push(probe+'−'+black+' '+meterFmt(v)+' В');panel();if(m.lesson)return lessonMeasure(v);if(m.sheet)return sheetMeasure(v);say('Замер записан.')
 };
-$('src').oninput=()=>{if(m.pair)m.approved=false;run=false;dirty=true;say('Код изменён. При запуске он будет собран заново.');draw()};
+$('src').oninput=()=>{forgetTrace();if(m.pair)m.approved=false;run=false;dirty=true;say('Код изменён. При запуске он будет собран заново.');draw()};
 $('build').onclick=$('reset').onclick=build;
 $('run').onclick=()=>{if(dirty&&!build())return;run=!run;draw()};
-$('step').onclick=()=>{if(dirty&&!build())return;run=false;advance(1)};
+$('step').onclick=()=>{
+ if(dirty&&!build())return;
+ run=false;
+ if(m.lesson===4&&m.c.t>=2)return finishLessonStep();
+ advance(1);
+ if(m.lesson===4&&m.c.t===1)say('x5 хранит адрес портов. Нажми «Шаг» ещё раз, чтобы выполнить ADDI.');
+ if(m.lesson===4&&m.c.t===2&&m.c.r[6]===1)finishLessonStep();
+ if(m.lesson===5&&m.c.writes)say(m.c.out?'OUT0 включён. Нажми «Записать замер».':'OUT0 равен нулю. Проверь число в ADDI.')
+};
 $('key').onclick=()=>{m.pressed=!m.pressed;invalidateBasis();draw()};
 $('mission').onchange=()=>openLab(+$('mission').value,false,activeLevel);
 $('level').onchange=()=>openLab(m.id,false,+$('level').value,false,m.feedback);
-$('again').onclick=()=>{if(window.confirm('Начать заново? Схема и код этой попытки будут заменены. Лучший результат сохранится.'))openLab(m.id,story,activeLevel,true,m.feedback,m.pair)};
+$('again').onclick=()=>{if(m.lesson)return openLesson(m.lesson);if(m.gallery){if(window.confirm('Восстановить начальную схему и программу?'))openGallery(m.gallery,m.demo,true);return}if(m.sheet){if(window.confirm('Начать этот опыт заново? Записи текущей попытки будут сброшены.'))openSheet(m.sheetIndex,m.demo?m.sheet:null,true);return}if(window.confirm('Начать заново? Схема и код этой попытки будут заменены. Лучший результат сохранится.'))openLab(m.id,story,activeLevel,true,m.feedback,m.pair)};
 $('fix').onclick=()=>{m.dead=false;m.c.hot=0;say('Установлен новый светодиод.');draw()};
-$('next').onclick=()=>openLab(m.id+1,story,activeLevel);
+$('next').onclick=()=>m.gallery?m.demo||m.gallery===20?mapView():openGallery(m.gallery+1):m.lesson?lessonNext():openLab(m.id+1,story,activeLevel);
 $('check').onclick=()=>{
+ if(m.gallery)return submitGallery();
  if(m.pair)return checkPair();
  run=false;if(dirty&&!build())return;
  try{let err=verify(m,m.c.rom);if(err)say(err);
+ else if(needsTrace()&&m.proof!==15){
+  say('Нужны замеры на анализаторе. '+traceInstruction());
+  $('analysisPanel').scrollIntoView?.({block:'center'})
+ }
  else{const delta=award();
  say('Зачёт! '+['','С «Веги» передают «Видим огонь!»','Мирон записал в журнал «Оба огня исправны».','Сигнал у ворот исправен.','Блокировка шлюза работает.','Тревога сохраняется и сбрасывается.','Сумеречный свет настроен.','Фильтр подавляет помеху.','Вентиляция работает. Машинный зал в строю!'][m.id]+' Фонд +'+delta+(profile.done.slice(1).every(Boolean)?' • Смена завершена!':''));$('next').hidden=m.id===8}}
  catch(e){say(e.message)}draw()

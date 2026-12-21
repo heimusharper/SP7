@@ -9,7 +9,7 @@ function sample(){
 function renderScope(){
  if($('instruments').hidden)return;
  const s=state(m);
- $('adc').textContent='ADC0 • '+(s.adc==null?'—':fmt(s.adcV)+' В  /  '+s.adc)+(s.adcV<0||s.adcV>3.30001?'  Вне шкалы':'');
+ $('adc').textContent='ADC0 • '+(s.adc==null?'—':s.adcV.toFixed(3)+' В  /  '+s.adc+(m.id===6?(s.adc<512?' < 512':' ≥ 512'):''))+(s.adcV<0||s.adcV>3.30001?'  Вне шкалы':'');
  $('percent').textContent=m.pot+' %';
  const span=+$('span').value*1000;
  const start=Math.max(0,(samples.at(-1)?.[0]||0)-span);
@@ -40,7 +40,7 @@ function renderScope(){
  }
  let p=points[Math.min(points.length-1,Math.round(cursor*(points.length-1)))];
  if(p)body+='<path stroke="#f8eaca" d="M'+X(p[0])+' 10V158"/>';
- $('readout').textContent=p?[(p[0]/1000).toFixed(2)+' мс',...p.slice(1,3).map((v,i)=>'CH'+(i+1)+' '+(v===null?'—':fmt(v)+' В')),'OUT0 '+p[3]].join('   ·   '):'Запусти запись или выбери импульс.';
+ $('readout').textContent=p?[(p[0]/1000).toFixed(2)+' мс',...p.slice(1,3).map((v,i)=>'CH'+(i+1)+' '+(v===null?'—':meterFmt(v)+' В')),'OUT0 '+p[3]].join('   ·   '):'Запусти запись или выбери импульс.';
  $('scope').innerHTML=body;
 }
 function setupScope(){
